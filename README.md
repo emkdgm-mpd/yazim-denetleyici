@@ -4,7 +4,7 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 
 **Dosya hiçbir sunucuya gönderilmez.** Sayfa yalnızca kodu yükler, denetim kullanıcının tarayıcısında yapılır.
 
-## Kullanım
+## Kullanım 
 
 - **Word dosyası (.docx):** Dosya yüklenir, bulgular listelenir. Uygulanacak düzeltmeler işaretlenir (hatalar varsayılan olarak seçili, kontrol bulguları seçili değil). **Değişiklikleri izle ile indir** düğmesi, düzeltmelerin Word'ün izlenen değişiklik biçiminde işlendiği yeni bir .docx verir. Word'de *Gözden Geçir > Kabul Et / Reddet* ile tek tek onaylanır. Özgün dosya değişmez.
 - **Metin yapıştırma:** Bulgular listelenir; **Düzeltilmiş metni kopyala** seçili düzeltmeleri uygulanmış metni panoya kopyalar.
