@@ -537,6 +537,9 @@
         kunye: bc.kunye.map(function (pi) { return govdeIndeks[pi]; }),
         baslik: bc.baslik === null ? null : govdeIndeks[bc.baslik]
       };
+      // Başlık büyük harf kuralı için: künye satırları başlık sayılmaz, notun başlığı sayılır.
+      durum.algi.kunye.forEach(function (i) { if (paragraflar[i]) { paragraflar[i].kunye = true; paragraflar[i].baslik = false; } });
+      if (durum.algi.baslik != null && paragraflar[durum.algi.baslik]) paragraflar[durum.algi.baslik].baslik = true;
       calistir('docx', paragraflar, f.name, ek);
     }).catch(function (e) {
       uyar('Dosya okunamadı: ' + e.message + ' Dosya parola korumalıysa korumayı kaldırıp tekrar deneyin.');

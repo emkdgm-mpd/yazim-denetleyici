@@ -79,6 +79,65 @@
     return /[lny][ae]n$/.test(w) || /[td][ıiuü]r[ae]n$/.test(w);
   }
 
+  // --- Ünlü uyumu yardımcıları --------------------------------------------
+  function sonUnlu(s) { var m = s.toLocaleLowerCase('tr-TR').match(/[aeıioöuü](?=[^aeıioöuü]*$)/); return m ? m[0] : 'e'; }
+  function ikili(s) { return /[aıou]/.test(sonUnlu(s)) ? 'a' : 'e'; }
+  function dortlu4(s) { return { a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' }[sonUnlu(s)]; }
+  var SERT = 'çfhkpsşt';
+
+  // --- Kısaltmaya gelen ekin açık yazılışa taşınması ----------------------
+  // "Gelişmiş ülke (GÜ)'lerde" → "Gelişmiş ülkelerde (GÜ)"
+  // Ek, kısaltmanın okunuşuna göre yazıldığından önce soyut biçime çevrilir
+  // (A: a/e, I: ı/i/u/ü, D: d/t), sonra sözcüğe göre yeniden uyumlanır.
+  // Tamlamanın ikinci sözcüğü iyelik ekliyse (Bankası, Endeksi, Fonu) hâl ekleri
+  // "n" kaynaştırmasıyla gelir: Bankasının, Bankasına, Endeksinde.
+  var IYELIKSIZ = ['kredi', 'enerji', 'sanayi', 'ekonomi', 'strateji', 'teknoloji', 'kategori', 'parti', 'seri',
+    'demokrasi', 'politika', 'ortalama', 'bölge', 'ülke'];
+  function iyelikliMi(sozcuk, oncekiVar) {
+    var w = sozcuk.toLocaleLowerCase('tr-TR');
+    return oncekiVar && /[ıiuü]$/.test(w) && IYELIKSIZ.indexOf(w) < 0;
+  }
+  function ekiSozcugeUydur(sozcuk, ek, iyelikli) {
+    var e = ek.toLocaleLowerCase('tr-TR'), ki = '';
+    if (e.length > 2 && /ki$/.test(e)) { ki = 'ki'; e = e.slice(0, -2); }   // -deki: "ki" uyuma girmez
+    var genitif = false;
+    if (/^n[ıiuü]n/.test(e)) { genitif = true; e = e.slice(1); }           // 'nin → in
+    else if (/^n[dtae]/.test(e)) { iyelikli = true; e = e.slice(1); }      // 'nde, 'ne → de, e
+    else if (/^y[aeıiuü]/.test(e)) e = e.slice(1);                          // 'ye → e
+    else if (/^[ıiuü]n$|^[ıiuü]n[ıiuü]/.test(e)) genitif = true;
+    // Sözcük zaten çoğulsa çoğul eki yinelenmez: işletmeler (KOBİ)'lere → işletmelere
+    if (/l[ae]r$/i.test(sozcuk) && /^l[ae]r/.test(e)) e = e.slice(3);
+    var soyut = e.replace(/[ae]/g, 'A').replace(/[ıiuü]/g, 'I').replace(/[dt]/g, 'D');
+    var sonuc = sozcuk;
+    var unluyleBiter = /[aeıioöuü]$/i.test(sozcuk);
+    if (unluyleBiter && /^[AI]/.test(soyut)) sonuc += (genitif || iyelikli) ? 'n' : 'y';
+    else if (unluyleBiter && iyelikli && /^D/.test(soyut)) sonuc += 'n';
+    for (var i = 0; i < soyut.length; i++) {
+      var c = soyut[i];
+      if (c === 'A') sonuc += ikili(sonuc);
+      else if (c === 'I') sonuc += dortlu4(sonuc);
+      else if (c === 'D') sonuc += SERT.indexOf(sonuc.slice(-1).toLocaleLowerCase('tr-TR')) >= 0 ? 't' : 'd';
+      else sonuc += c;
+    }
+    return sonuc + ki;
+  }
+
+  // --- Başlık tanıma ------------------------------------------------------
+  // Word'de başlık stili ya da tamamen kalın biçim (motor.js) veya künyeden sonraki ilk
+  // paragraf başlıktır. Biçim bilgisi yoksa (yapıştırılan metin): kısa, noktalamasız,
+  // büyük harfle başlayan ve içinde başka büyük harfli sözcük de olan satır.
+  var BASLIK_KUCUK = ['ve', 'ile', 'veya', 'ya', 'yahut', 'da', 'de', 'ki', 'mı', 'mi', 'mu', 'mü', 'vb.', 'vs.'];
+  function baslikMi(paragraf, metin) {
+    if (!paragraf || paragraf.tablo || paragraf.dipnot || paragraf.kunye) return false;
+    var t = metin.trim();
+    var sozcukler = t.split(/\s+/);
+    if (sozcukler.length < 2 || sozcukler.length > 12) return false;
+    if (/[.;:!?,]$/.test(t) || t.indexOf(':') >= 0) return false;
+    if (!/^[\p{Lu}\d]/u.test(t)) return false;
+    if (paragraf.baslik) return true;
+    return sozcukler.slice(1).some(function (s) { return /^\p{Lu}\p{Ll}/u.test(s); });
+  }
+
   // ======================================================================
   // 1) TDK — SÖZCÜK YAZIMI
   // ======================================================================
@@ -124,6 +183,15 @@
     kelime('laboratuar', 'laboratuvar', null, { ekli: true }),
     kelime('konsensus', 'konsensüs', null, { ekli: true }),
     kelime('süpriz', 'sürpriz', null, { ekli: true }),
+    kelime('dahil', 'dâhil', '"Dâhil" düzeltme işaretiyle yazılır (dâhilinde, dâhil olmak üzere).', { ekli: true }),
+    kural({
+      id: 'tarihî',
+      aciklama: '"Tarihe ait, tarihte iz bırakan" anlamındaki sıfat "tarihî" biçiminde yazılır. "Toplantı tarihi" gibi iyelik ekli kullanım şapkasızdır; bu yüzden yalnızca sıfat olduğu belli olan kalıplar denetlenir.',
+      ornek: 'tarihi zirve → tarihî zirve',
+      desen: /(?<![\p{L}])([tT]arih)i(?=\s+(?:zirve|yüksek|düşük|rekor|seviye|ortalama|eser|olay|dönüm|karar|başarı|fırsat|kriz|miras|yapı|bina|kent|şehir|önem|bir\s|en\s+(?:yüksek|düşük)|an[ıi]?(?![\p{L}])|gün))/,
+      kosul: function (m, p) { return !/[nN][ıiuü]n\s+$/.test(p.slice(0, m.index)); },   // "toplantının tarihi" atlanır
+      oneri: function (m) { return m[1] + 'î'; }
+    }),
     kelime('ana para', 'anapara',
       '"Anapara" (borcun faizsiz tutarı) bitişik yazılır. "Ana para birimi" gibi kullanımlarda sorun yoktur.',
       { ekli: true, seviye: 'kontrol' }),
@@ -190,12 +258,48 @@
       oneri: function (m) { return m[1] + m[2] + buyukIlk(m[3]); }
     }),
     kural({
-      id: 'tarihsiz-ay-kucuk',
-      seviye: 'kontrol',
-      aciklama: 'Belli bir tarih bildirmeyen ay adları küçük harfle yazılır.',
-      ornek: 'geçen Ekim ayında → geçen ekim ayında',
-      desen: new RegExp('(?<=[\\p{Ll},][ ]+)(' + AYLAR.map(buyukIlk).join('|') + ')(?=[ ]+ay)'),
-      oneri: function (m) { return m[1].toLocaleLowerCase('tr-TR'); }
+      id: 'ay-adi-buyuk',
+      aciklama: 'Notta belli bir aya atıf yapan ay adları büyük harfle başlar (Mart ayında, Ocak-Mart döneminde, Ekim 2025). "Her yıl mart ayında" gibi genel, yinelenen dönemlerden söz ediliyorsa küçük yazılır; bu kullanımlar atlanır.',
+      ornek: 'mart ayında yükselmiştir → Mart ayında yükselmiştir',
+      desen: new RegExp('(?<![\\p{L}])(' + AYLAR.join('|') + ')(?=\\s+ay|\\s+\\d{4}|\\s+dönem|\\s*[-–]\\s*(?:' + AYLAR.join('|') + '|' +
+        AYLAR.map(buyukIlk).join('|') + '))'),
+      kosul: function (m, p) {
+        var once = p.slice(0, m.index);
+        if (/\d\s+$/.test(once)) return false;                              // "14 ekim": tarih-ay-buyuk kuralı
+        if (m[1] === 'ekim' && /^\s+dönem/.test(p.slice(m.index + 4))) return false;   // ekim (tarım) dönemi
+        var cumle = once.split(/[.!?]\s/).pop();
+        return !/(?<![\p{L}])(her|genellikle|genelde|çoğunlukla|olağan|tipik|mevsim|mevsimsel|bahar|kış|yaz|sonbahar)(?![\p{L}])[^.]*$/iu.test(cumle);
+      },
+      oneri: function (m) { return buyukIlk(m[1]); }
+    }),
+    kural({
+      id: 'kisaltma-eki-tasima',
+      aciklama: 'Kısaltması ayraç içinde verilen ifadede ek kısaltmaya değil, açık yazılışa getirilir.',
+      ornek: "Gelişmiş ülke (GÜ)'lerde → Gelişmiş ülkelerde (GÜ), Merkez Bankası (TCMB)'nin → Merkez Bankasının (TCMB)",
+      desen: new RegExp('(?<![\\p{L}\\p{N}])(\\p{L}+)(\\s+)\\((\\p{Lu}[\\p{L}\\p{N}&.\\-]{0,14})\\)' + KESME + '(\\p{Ll}+)'),
+      oneri: function (m, p) {
+        var oncekiVar = /\p{L}[  ]+$/u.test(p.slice(0, m.index));
+        return ekiSozcugeUydur(m[1], m[4], iyelikliMi(m[1], oncekiVar)) + m[2] + '(' + m[3] + ')';
+      }
+    }),
+    kural({
+      id: 'baslik-buyuk-harf',
+      aciklama: 'Başlıklarda her sözcük büyük harfle başlar ("ve, ile, veya, de, ki, mı" bağlaç ve ekleri hariç). Metin içindeki cümleler denetlenmez.',
+      ornek: 'Hane halkı Gelişmeleri → Hane Halkı Gelişmeleri',
+      desen: /(?<![\p{L}\p{N}'’])(\p{Ll}\p{L}*\.?)/,
+      kosul: function (m, p, paragraf) {
+        if (BASLIK_KUCUK.indexOf(m[1]) >= 0 || BASLIK_KUCUK.indexOf(m[1].replace(/\.$/, '')) >= 0) return false;
+        if (paragraf && paragraf._baslik === undefined) paragraf._baslik = baslikMi(paragraf, p);
+        return paragraf ? paragraf._baslik : false;
+      },
+      oneri: function (m) { return buyukIlk(m[1]); }
+    }),
+    kural({
+      id: 'ancak-virgul',
+      aciklama: '"Ancak" bağlacından sonra virgül konmaz.',
+      ornek: 'Ancak, enflasyon yükselmiştir. → Ancak enflasyon yükselmiştir.',
+      desen: /(?<![\p{L}])([Aa]ncak),(?=[  ])/,
+      oneri: function (m) { return m[1]; }
     }),
     kural({
       id: 'soru-eki',
@@ -289,6 +393,25 @@
       oneri: function (m) { return m[1] + ',' + m[2]; }
     }),
     kural({
+      id: 'binlik-ayraci',
+      kategori: 'Biçim',
+      aciklama: 'Dört ve daha çok basamaklı sayılarda binlik ayracı olarak nokta kullanılır. Yıllar (2025), kanun numaraları (5411 sayılı) ve kodlar atlanır.',
+      ornek: '1290 → 1.290, 125000 → 125.000',
+      desen: /(?<![\p{L}\p{N}.,\/\-–:_#№])(\d{4,})(?=(?:,\d+)?(?![\p{L}\p{N}.\/\-–_]|\.\d))/,
+      kosul: function (m, p) {
+        var once = p.slice(0, m.index), sonra = p.slice(m.index + m[0].length);
+        if (/^[  ]*sayılı/.test(sonra)) return false;                        // 5411 sayılı Kanun
+        if (/(?:no|nr|sayı|madde|ISO|kod|tel|faks|hesap)\.?[  ]*:?[  ]*$/i.test(once)) return false;
+        var n = parseInt(m[1], 10);
+        if (m[1].length === 4 && n >= 1900 && n <= 2100) {
+          // Yıl gibi duran sayı ancak ardından birim/miktar sözcüğü geliyorsa tutardır.
+          return /^(?:,\d+)?[  ]+(?:milyon|milyar|bin|trilyon|TL|ABD|dolar|avro|euro|adet|kişi|baz|puan|ton|kg|km|m2|m²|şube|firma|banka|lira|USD|EUR)(?![\p{L}])/u.test(sonra);
+        }
+        return true;
+      },
+      oneri: function (m) { return m[1].replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+    }),
+    kural({
       id: 'cift-bosluk',
       kategori: 'Biçim',
       aciklama: 'Sözcükler arasında birden fazla boşluk var.',
@@ -365,38 +488,73 @@
     return null;
   }
 
+  // Uyumsuz yüklemler iki düzeyde aranır:
+  //   * Paragraf: paragrafta en az iki yüklem varsa ve "-mıştır" olanlar en az yarısıysa
+  //     (görülmüştür, yükselmiştir, azalmıştır...) paragrafın diğer yüklemleri de öyle olmalı.
+  //   * Not geneli: yüklemlerin çoğunluğu "-mıştır" ise (ayar: yuklemCogunlukOrani).
+  // "-dı, -mış, -mıştı" anlam değiştirmeden "-mıştır"a çevrilir (hata); "-maktadır, -yor"
+  // şimdiki zamanı anlatabildiği için yalnızca işaretlenir (kontrol).
+  function uyumsuzYuklemler(paragraflar) {
+    var adaylar = [];
+    paragraflar.forEach(function (p, pi) {
+      var metin = typeof p === 'string' ? p : p.metin;
+      if (!metin || p.tablo) return;
+      // Cümle sonu: sözcük + (kapanış tırnak/parantez) + . ! ? ve ardından boşluk ya da paragraf sonu
+      var r = /(\p{L}+)["”’')\]]*[.!?…](?=\s|$)/gu;
+      var m;
+      while ((m = r.exec(metin)) !== null) {
+        var t = yuklemTuru(m[1]);
+        if (t) adaylar.push({ paragraf: pi, bas: m.index, son: m.index + m[1].length, sozcuk: m[1], tur: t });
+      }
+    });
+    var mistirMi = function (a) { return a.tur.tur === 'mistir'; };
+    var toplam = adaylar.length;
+    var mistirSayisi = adaylar.filter(mistirMi).length;
+    var oran = AYAR.yuklemCogunlukOrani == null ? 0.5 : AYAR.yuklemCogunlukOrani;
+    var enAz = AYAR.yuklemEnAzSayi == null ? 3 : AYAR.yuklemEnAzSayi;
+    var belgeGeneli = toplam >= enAz && mistirSayisi / toplam > oran;
+
+    var paragrafta = {};
+    adaylar.forEach(function (a) { (paragrafta[a.paragraf] = paragrafta[a.paragraf] || []).push(a); });
+    var sonuc = [];
+    Object.keys(paragrafta).forEach(function (pi) {
+      var liste = paragrafta[pi];
+      var pm = liste.filter(mistirMi).length;
+      var paragrafUyumu = liste.length >= 2 && pm >= 1 && pm * 2 >= liste.length;
+      if (!paragrafUyumu && !belgeGeneli) return;
+      liste.filter(function (a) { return !mistirMi(a); }).forEach(function (a) {
+        var oneri = a.tur.oneri ? a.tur.oneri(a.sozcuk) : null;
+        sonuc.push({
+          paragraf: a.paragraf, bas: a.bas, son: a.son, oneri: oneri, tur: a.tur.tur,
+          aciklama: (paragrafUyumu
+            ? 'Bu paragraftaki ' + liste.length + ' yüklemin ' + pm + ' tanesi "-mıştır" biçiminde'
+            : 'Notta ' + toplam + ' fiil yüklemin ' + mistirSayisi + ' tanesi "-mıştır" biçiminde') +
+            '; bu yüklem "' + a.tur.ad + '" biçiminde.' + (oneri ? '' : ' Otomatik öneri üretilemedi, elle düzeltin.')
+        });
+      });
+    });
+    return sonuc;
+  }
+  var SIMDIKI = ['maktadir', 'yor'];
+
   var yuklemKurali = D.belgeKurali({
     id: 'yuklem-tutarliligi',
     kategori: 'Birim',
-    seviye: 'kontrol',
-    aciklama: 'Notta yüklemlerin çoğu "-mıştır" biçimindeyse (görülmüştür, değerlendirilmiştir) diğer yüklemler de bu biçimde olmalı.',
-    ornek: 'arttı → artmıştır, görülmektedir → görülmüştür',
+    seviye: 'hata',
+    aciklama: 'Paragraftaki (ya da notun genelindeki) yüklemlerin çoğu "-mıştır" biçimindeyse (görülmüştür, yükselmiştir, azalmıştır) "-dı, -mış, -mıştı" ile biten yüklemler de "-mıştır" yapılır.',
+    ornek: 'arttı → artmıştır, yükselmiş → yükselmiştir',
     belge: function (paragraflar) {
-      var adaylar = [];
-      paragraflar.forEach(function (p, pi) {
-        var metin = typeof p === 'string' ? p : p.metin;
-        if (!metin || p.tablo) return;
-        // Cümle sonu: sözcük + (kapanış tırnak/parantez) + . ! ? ve ardından boşluk ya da paragraf sonu
-        var r = /(\p{L}+)["”’')\]]*[.!?…](?=\s|$)/gu;
-        var m;
-        while ((m = r.exec(metin)) !== null) {
-          var t = yuklemTuru(m[1]);
-          if (t) adaylar.push({ paragraf: pi, bas: m.index, son: m.index + m[1].length, sozcuk: m[1], tur: t });
-        }
-      });
-      var toplam = adaylar.length;
-      var mistirSayisi = adaylar.filter(function (a) { return a.tur.tur === 'mistir'; }).length;
-      var oran = AYAR.yuklemCogunlukOrani == null ? 0.5 : AYAR.yuklemCogunlukOrani;
-      var enAz = AYAR.yuklemEnAzSayi == null ? 3 : AYAR.yuklemEnAzSayi;
-      if (toplam < enAz || mistirSayisi / toplam <= oran) return [];
-      return adaylar.filter(function (a) { return a.tur.tur !== 'mistir'; }).map(function (a) {
-        var oneri = a.tur.oneri ? a.tur.oneri(a.sozcuk) : null;
-        return {
-          paragraf: a.paragraf, bas: a.bas, son: a.son, oneri: oneri,
-          aciklama: 'Notta ' + toplam + ' fiil yüklemin ' + mistirSayisi + ' tanesi "-mıştır" biçiminde; bu yüklem "' +
-            a.tur.ad + '" biçiminde.' + (oneri ? '' : ' Otomatik öneri üretilemedi, elle düzeltin.')
-        };
-      });
+      return uyumsuzYuklemler(paragraflar).filter(function (b) { return SIMDIKI.indexOf(b.tur) < 0; });
+    }
+  });
+  var yuklemZamanKurali = D.belgeKurali({
+    id: 'yuklem-tutarliligi-zaman',
+    kategori: 'Birim',
+    seviye: 'kontrol',
+    aciklama: 'Yüklemlerin çoğu "-mıştır" biçimindeyken "-maktadır, -yor" ile biten yüklem. Şimdiki durumu anlatıyorsa doğru olabilir; bakıp karar verin.',
+    ornek: 'görülmektedir → görülmüştür',
+    belge: function (paragraflar) {
+      return uyumsuzYuklemler(paragraflar).filter(function (b) { return SIMDIKI.indexOf(b.tur) >= 0; });
     }
   });
 
@@ -410,6 +568,45 @@
       oneri: function (m) { return 'GSYH' + (m[1] ? m[1] + kisaltmaEki('GSYH', m[2]) : ''); }
     }),
     kural({
+      id: 'fed',
+      kategori: 'Birim',
+      aciklama: 'ABD Merkez Bankası "Fed" biçiminde yazılır (FED değil).',
+      ornek: "FED'in → Fed'in",
+      desen: /(?<![\p{L}\p{N}])FED(?![\p{L}\p{N}])/,
+      kosul: function (m, p) {
+        // Tamamı büyük harfle yazılmış başlıklarda (ABD FED KARARI) dokunulmaz.
+        var harfler = p.replace(/[^\p{L}]/gu, '');
+        return harfler !== harfler.toLocaleUpperCase('tr-TR');
+      },
+      oneri: 'Fed'
+    }),
+    kural({
+      id: 'mevduat-cogul',
+      kategori: 'Birim',
+      aciklama: '"Mevduat" sözcüğü zaten çoğul anlamlıdır; "-lar" eki almaz.',
+      ornek: 'mevduatlar → mevduat, mevduatlarda → mevduatta',
+      desen: /(?<![\p{L}])([mM]evduat)(?:lar)(\p{L}*)/,
+      // "mevduat" t ile bittiği için -da/-dan ekleri -ta/-tan olur.
+      oneri: function (m) { return m[1] + m[2].replace(/^d/, 't'); }
+    }),
+    kural({
+      id: 'gozlen-gorul',
+      kategori: 'Birim',
+      aciklama: 'Notlarda "gözlenmek" yerine "görülmek" tercih edilir.',
+      ornek: 'gözlenmiştir → görülmüştür, gözlenmektedir → görülmektedir',
+      desen: /(?<![\p{L}])([gG])özlen(\p{L}*)/,
+      oneri: function (m) {
+        // "görül" yuvarlak ünlüyle bittiği için ilk "e/a"ya kadar gelen i'ler ü olur:
+        // gözlenmiştir → görülmüştür, gözlendiği → görüldüğü, gözlenmektedir → görülmektedir.
+        var yuvarlak = true;
+        var ek = m[2].replace(/[aeıi]/g, function (c) {
+          if (c === 'a' || c === 'e') { yuvarlak = false; return c; }
+          return yuvarlak ? 'ü' : c;
+        });
+        return m[1] + 'örül' + ek;
+      }
+    }),
+    kural({
       id: 'yuzde-isareti',
       kategori: 'Birim',
       aciklama: 'Notlarda yüzde işareti yerine "yüzde" sözcüğü yazılır. (TDK\'ye göre işaret kullanılırsa sayıdan önce gelir: %25.)',
@@ -418,7 +615,7 @@
       oneri: function (m) { return 'yüzde ' + (m[1] || m[2]); }
     })
   ]);
-  if (AYAR.yuklemTutarliligi !== false) BIRIM.push(yuklemKurali);
+  if (AYAR.yuklemTutarliligi !== false) BIRIM.push(yuklemKurali, yuklemZamanKurali);
 
   // --- Sayı yazımı: sınıra kadar rakamla, üstü yazıyla -------------------
   var BIRLER = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
@@ -508,7 +705,7 @@
   }
 
   var KURALLAR = [].concat(TDK_SOZCUK, TDK_KURAL, BICIM, BIRIM);
-  var KURAL_SURUMU = '2026-12-09a';
+  var KURAL_SURUMU = '2026-12-09b';
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { KURALLAR: KURALLAR, KURAL_SURUMU: KURAL_SURUMU, AYAR: AYAR, KURAL_HATALARI: birimListesi.hatalar };

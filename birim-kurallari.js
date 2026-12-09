@@ -32,6 +32,7 @@ imkan* => imkân            # Şapkalı yazılır (imkânı, imkânsız).
 # --- Özel adlar ve terimler ---
 PMI endeksi* => PMI Endeksi
 İran savaşı* => İran Savaşı
+Reel Kesim Güven Endeksi* => Reel Kesim Güven Endeksi   # Endeks adı büyük harflerle yazılır.
 13 haftalık yıllıklandırılmış => 13 haftalık yıllıklandırılmış   # "Haftalık" küçük harfle yazılır.
 no'lu => numaralı          # "no'lu" yerine "numaralı" yazılır.
 no’lu => numaralı          # (Word'ün eğik kesme işaretli yazımı)

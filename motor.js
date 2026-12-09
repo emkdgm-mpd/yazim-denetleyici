@@ -341,6 +341,30 @@
     return false;
   }
 
+  // Paragraf başlık olarak mı biçimlendirilmiş? Başlık stili (Heading / Başlık / Title),
+  // anahat düzeyi ya da metni taşıyan bütün parçaların doğrudan kalın olması.
+  function aciksa(el) {
+    if (!el) return false;
+    var v = ozellik(el, 'val');
+    return v == null || !/^(0|false|off|none)$/i.test(v);
+  }
+  function baslikBicimliMi(p) {
+    var pPr = ilkCocuk(p, 'pPr');
+    var ps = ilkCocuk(pPr, 'pStyle');
+    if (ps && /^(heading|balk|başlık|baslik|title|konubal|subtitle|altkonu)/i.test(ozellik(ps, 'val') || '')) return true;
+    if (ilkCocuk(pPr, 'outlineLvl')) return true;
+    var runlar = p.getElementsByTagNameNS(W, 'r'), yaziVar = false;
+    for (var i = 0; i < runlar.length; i++) {
+      var t = runlar[i].getElementsByTagNameNS(W, 't');
+      var metin = '';
+      for (var j = 0; j < t.length; j++) metin += t[j].textContent;
+      if (!metin.trim()) continue;
+      yaziVar = true;
+      if (!aciksa(ilkCocuk(ilkCocuk(runlar[i], 'rPr'), 'b'))) return false;
+    }
+    return yaziVar;
+  }
+
   // Bir XML parçasından (document.xml, footnotes.xml) paragraf metinlerini çıkarır.
   function docxParagraflari(xml, secenek) {
     if (typeof secenek === 'function') secenek = { DOMParser: secenek };
@@ -349,6 +373,7 @@
       return {
         metin: segmentler(p).map(function (s) { return s.metin; }).join(''),
         tablo: tabloIcinde(p),
+        baslik: baslikBicimliMi(p),
         pIndeks: i
       };
     });

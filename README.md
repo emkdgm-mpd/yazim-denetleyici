@@ -12,9 +12,9 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 
 ## Neleri denetler?
 
-- **TDK:** sözcük yazımı (itibarıyla, iş birliği, yurt dışı…), kurum ve dil adlarına gelen ekler, kısaltma ekleri (TCMB'nin, BDDK'ye, GSYH'nın), rakamlara gelen ekler, ay adları, soru eki, sıfat-fiilden sonra gelen virgül (açıklanan, enflasyon → açıklanan enflasyon; *Kontrol* seviyesinde).
-- **Biçim:** saat (14.00), ondalık virgül, boşluk ve noktalama; yalnızca Word dosyasında künye satırlarının *Sonra* boşluğu ve başlığın *Önce* boşluğu.
-- **Birim:** `birim-kurallari.js` dosyasındaki sözcük listesi, GSYİH → GSYH, yüzde işareti, "bp" yerine "baz puan", yüklem tutarlılığı (notun çoğu "-mıştır" ise "-dı, -maktadır, -mış, -yor" ile biten yüklemler işaretlenir), sayı yazımı (süre ve sayım ifadelerinde 10'dan küçükler yazıyla, 10 ve üstü rakamla: ilk dört ay, ilk 11 ay; tablolar ve istisna listesi hariç).
+- **TDK:** sözcük yazımı (itibarıyla, iş birliği, yurt dışı…), kurum ve dil adlarına gelen ekler, kısaltma ekleri (TCMB'nin, BDDK'ye, GSYH'nın), rakamlara gelen ekler, kısaltmaya gelen ekin açık yazılışa taşınması (Gelişmiş ülke (GÜ)'lerde → Gelişmiş ülkelerde (GÜ)), ay adları (Mart ayında; "her yıl mart ayında" gibi genel kullanımlar hariç), başlıklarda her sözcüğün büyük harfle başlaması (Hane Halkı Gelişmeleri), tarihî, dâhil, "Ancak"tan sonra virgül olmaması, soru eki, sıfat-fiilden sonra gelen virgül (açıklanan, enflasyon → açıklanan enflasyon; *Kontrol* seviyesinde).
+- **Biçim:** saat (14.00), ondalık virgül, binlik ayracı (1290 → 1.290; yıllar ve kanun numaraları hariç), boşluk ve noktalama; yalnızca Word dosyasında künye satırlarının *Sonra* boşluğu ve başlığın *Önce* boşluğu.
+- **Birim:** `birim-kurallari.js` dosyasındaki sözcük listesi, GSYİH → GSYH, yüzde işareti, "bp" yerine "baz puan", FED → Fed, mevduatlar → mevduat, gözlenmiştir → görülmüştür, yüklem tutarlılığı (paragrafın ya da notun çoğu "-mıştır" ise "-dı, -mış, -mıştı" düzeltilir, "-maktadır, -yor" işaretlenir), sayı yazımı (süre ve sayım ifadelerinde 10'dan küçükler yazıyla, 10 ve üstü rakamla: ilk dört ay, ilk 11 ay; tablolar ve istisna listesi hariç).
 
 ## Dosyalar
 
