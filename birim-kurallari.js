@@ -40,6 +40,7 @@ nolu => numaralı
 
 # --- Siteden eklenenler ---
 herdaim* => her daim   # deneme önerisi
+herbiri* => her biri
 `;
 
 /*
