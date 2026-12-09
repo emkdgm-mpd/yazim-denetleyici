@@ -57,6 +57,28 @@
     return sonuc + ki;
   }
 
+  // --- Sıfat-fiil ---------------------------------------------------------
+  // Denetleyici dil bilgisi çözümlemesi yapmaz; sıfat-fiil "-(y)an/-(y)en" ekinden tanınır.
+  // Yanlış alarmı azaltmak için yalnızca şunlar sıfat-fiil sayılır:
+  //   * -lan/-len, -nan/-nen, -yan/-yen ile bitenler (yapılan, edilen, açıklanan, gerileyen)
+  //   * ettirgen -tıran/-diren... (artıran, düşüren, gerektiren, oluşturan)
+  //   * aşağıdaki listede olanlar (eden, veren, artan...)
+  var SIFAT_FIIL = ['eden', 'giden', 'veren', 'süren', 'giren', 'duran', 'düşen', 'geçen', 'içeren', 'artan',
+    'yatan', 'çıkan', 'çeken', 'aşan', 'ulaşan', 'gösteren', 'getiren', 'yaratan', 'doğuran', 'bekleyen',
+    'karşılaşan', 'taşan', 'kaçan', 'seçen', 'biten', 'yiten', 'öten', 'güden', 'izleyen', 'yükselen'];
+  // Bu kalıplara uyan ama sıfat-fiil olmayan (ya da çoğunlukla ad olarak kullanılan) sözcükler.
+  var SIFAT_FIIL_DEGIL = ['plan', 'alan', 'ilan', 'yalan', 'yılan', 'kaplan', 'talan', 'halen', 'hâlen',
+    'beyan', 'isyan', 'ziyan', 'cereyan', 'hezeyan', 'seyran', 'bülten'];
+  // Virgülden sonra gelince virgülün yerinde olduğunu gösteren bağlaçlar.
+  var BAGLACLAR = ['ve', 'veya', 'ya', 'yahut', 'ile', 'ama', 'ancak', 'fakat', 'lakin', 'ki', 'yani', 'hem', 'ne', 'de', 'da'];
+
+  function sifatFiilMi(sozcuk) {
+    var w = sozcuk.toLocaleLowerCase('tr-TR');
+    if (w.length < 4 || SIFAT_FIIL_DEGIL.indexOf(w) >= 0) return false;
+    if (SIFAT_FIIL.indexOf(w) >= 0) return true;
+    return /[lny][ae]n$/.test(w) || /[td][ıiuü]r[ae]n$/.test(w);
+  }
+
   // ======================================================================
   // 1) TDK — SÖZCÜK YAZIMI
   // ======================================================================
@@ -189,6 +211,28 @@
       ornek: 'aşağıda ki tablo → aşağıdaki tablo',
       desen: /(?<![\p{L}])(\p{L}{2,}[dt][ae])\s+ki(?![\p{L}])/,
       oneri: function (m) { return m[1] + 'ki'; }
+    }),
+    kural({
+      id: 'sifat-fiil-virgul',
+      seviye: 'kontrol',
+      aciklama: 'Sıfat-fiil ile nitelediği ad arasına virgül konmaz. Art arda sıralanan sıfat-fiiller ("artan, azalan fiyatlar") arasındaki virgül ise doğrudur; bu durum atlanır.',
+      ornek: 'açıklanan, enflasyon verileri → açıklanan enflasyon verileri',
+      // -an/-en ile biten sözcük + virgül. Büyük harfle başlayanlar yalnızca cümle başındaysa
+      // denetlenir; cümle içindekiler (Başkan, Sinan gibi özel adlar) atlanır.
+      desen: /(?<![\p{L}\p{N}])(\p{L}+[ae]n),[  ]+(?=\p{L})/,
+      kosul: function (m, p) {
+        var ilk = m[1].charAt(0);
+        if (ilk !== ilk.toLocaleLowerCase('tr-TR') && !/(^|[.!?…]\s+)$/.test(p.slice(0, m.index))) return false;
+        if (!sifatFiilMi(m[1])) return false;
+        // Virgülden sonraki sözcükler (bir sonraki noktalama işaretine kadar, en çok 3 sözcük)
+        var sonrasi = p.slice(m.index + m[0].length).split(/[.,;:!?()"“”]/)[0];
+        var sozcukler = sonrasi.split(/\s+/).filter(Boolean).slice(0, 3);
+        if (!sozcukler.length) return false;
+        if (BAGLACLAR.indexOf(sozcukler[0].toLocaleLowerCase('tr-TR')) >= 0) return false;
+        // Ardından başka bir sıfat-fiil geliyorsa sıralama vardır: "artan, ihraç eden firmalar"
+        return !sozcukler.some(function (s) { return sifatFiilMi(s.replace(/[^\p{L}]/gu, '')); });
+      },
+      oneri: function (m) { return m[1] + ' '; }
     }),
     kural({
       id: 'vb-kisaltma',
@@ -464,7 +508,7 @@
   }
 
   var KURALLAR = [].concat(TDK_SOZCUK, TDK_KURAL, BICIM, BIRIM);
-  var KURAL_SURUMU = '2026-10-14d';
+  var KURAL_SURUMU = '2026-12-09a';
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { KURALLAR: KURALLAR, KURAL_SURUMU: KURAL_SURUMU, AYAR: AYAR, KURAL_HATALARI: birimListesi.hatalar };

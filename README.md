@@ -12,7 +12,7 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 
 ## Neleri denetler?
 
-- **TDK:** sözcük yazımı (itibarıyla, iş birliği, yurt dışı…), kurum ve dil adlarına gelen ekler, kısaltma ekleri (TCMB'nin, BDDK'ye, GSYH'nın), rakamlara gelen ekler, ay adları, soru eki.
+- **TDK:** sözcük yazımı (itibarıyla, iş birliği, yurt dışı…), kurum ve dil adlarına gelen ekler, kısaltma ekleri (TCMB'nin, BDDK'ye, GSYH'nın), rakamlara gelen ekler, ay adları, soru eki, sıfat-fiilden sonra gelen virgül (açıklanan, enflasyon → açıklanan enflasyon; *Kontrol* seviyesinde).
 - **Biçim:** saat (14.00), ondalık virgül, boşluk ve noktalama; yalnızca Word dosyasında künye satırlarının *Sonra* boşluğu ve başlığın *Önce* boşluğu.
 - **Birim:** `birim-kurallari.js` dosyasındaki sözcük listesi, GSYİH → GSYH, yüzde işareti, "bp" yerine "baz puan", yüklem tutarlılığı (notun çoğu "-mıştır" ise "-dı, -maktadır, -mış, -yor" ile biten yüklemler işaretlenir), sayı yazımı (süre ve sayım ifadelerinde 10'dan küçükler yazıyla, 10 ve üstü rakamla: ilk dört ay, ilk 11 ay; tablolar ve istisna listesi hariç).
 
