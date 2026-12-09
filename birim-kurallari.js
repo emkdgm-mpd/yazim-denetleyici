@@ -45,6 +45,10 @@ nolu => numaralı
  * Boşluklar nokta (nk / pt) cinsindendir.
  */
 var BIRIM_AYARLARI = {
+  // Sitedeki "Kural ekle / Çıkar" önerilerinin gönderildiği Google Apps Script adresi
+  // (kurulum/KURULUM.md). Boş bırakılırsa öneri formu "henüz ayarlanmadı" der.
+  oneriAdresi: 'https://script.google.com/macros/s/AKfycbxSroGRDtEBBAylWsRrfwgezwBn42RSHWFQ8AUV6DAElP8h3cEv-14rcE9L4aZF9Rce/exec',
+
   // Notun büyük çoğunluğu "-mıştır" (görülmüştür, değerlendirilmiştir) ile bitiyorsa
   // "-dı, -maktadır, -mış, -mıştı, -yor" ile biten yüklemler işaretlenir.
   yuklemTutarliligi: true,

@@ -1,10 +1,10 @@
-# ÖD Robotu
+# Bilgi Notu Yazım Denetleyicisi
 
 Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kurallarına göre tarar, takılan yerleri listeler.
 
 **Dosya hiçbir sunucuya gönderilmez.** Sayfa yalnızca kodu yükler, denetim kullanıcının tarayıcısında yapılır.
 
-## Kullanım 
+## Kullanım
 
 - **Word dosyası (.docx):** Dosya yüklenir, bulgular listelenir. Uygulanacak düzeltmeler işaretlenir (hatalar varsayılan olarak seçili, kontrol bulguları seçili değil). **Değişiklikleri izle ile indir** düğmesi, düzeltmelerin Word'ün izlenen değişiklik biçiminde işlendiği yeni bir .docx verir. Word'de *Gözden Geçir > Kabul Et / Reddet* ile tek tek onaylanır. Özgün dosya değişmez.
 - **Metin yapıştırma:** Bulgular listelenir; **Düzeltilmiş metni kopyala** seçili düzeltmeleri uygulanmış metni panoya kopyalar.
@@ -26,6 +26,9 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 | `motor.js` | Kuralları uygulayan ve Word dosyasını işleyen kod | Gerekmez |
 | `vendor/jszip.min.js` | .docx dosyasını açan kütüphane (MIT lisanslı) | Hayır |
 | `ornek/ornek_not.docx` | Deneme için hatalı örnek not | İsteğe bağlı |
+| `kurulum/` | Kural önerisi sisteminin kurulum rehberi ve Apps Script kodu | Kurulumda |
+| `.github/` | Onaylanan öneriyi kural listesine işleyen GitHub Actions | Gerekmez |
+| `Isleyis_ve_Kurulum.docx` | Sistemin işleyişini anlatan bilgilendirme belgesi | Hayır |
 
 ## GitHub'a yükleme ve link alma
 
@@ -42,6 +45,12 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 > İlk iş olarak linki **iş bilgisayarınızdan** açıp `ornek/ornek_not.docx` ile deneyin. Kurum ağı `github.io` adresini engelliyorsa klasörü zip olarak paylaşıp `index.html` dosyasına çift tıklayarak da kullanabilirsiniz (internet gerekmez).
 
 ## Kuralları değiştirme
+
+### Siteden öneriyle (herkes)
+
+Sayfanın altındaki **Kural listesi** bölümünde **Kural ekle** düğmesi ve listedeki kuralların yanında **Çıkar** düğmesi vardır. Öneriler yöneticinin onayına gider; yönetici GitHub mobil uygulamasından `onaylandı` etiketiyle onaylar ya da kaydı kapatarak reddeder. Kurulum: [kurulum/KURULUM.md](kurulum/KURULUM.md). Yalnızca sözcük listesindeki kurallar siteden çıkarılabilir; TDK ve biçim kuralları kod içindedir.
+
+### GitHub'da doğrudan (yönetici)
 
 1. GitHub'da `birim-kurallari.js` dosyasını açın, sağ üstteki kalem simgesine (**Edit**) tıklayın.
 2. Değişikliği yapın, **Commit changes** deyin. Birkaç dakika içinde herkesin linki yeni kuralları kullanır.
