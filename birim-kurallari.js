@@ -37,6 +37,9 @@ Reel Kesim Güven Endeksi* => Reel Kesim Güven Endeksi   # Endeks adı büyük 
 no'lu => numaralı          # "no'lu" yerine "numaralı" yazılır.
 no’lu => numaralı          # (Word'ün eğik kesme işaretli yazımı)
 nolu => numaralı
+
+# --- Siteden eklenenler ---
+herdaim* => her daim   # deneme önerisi
 `;
 
 /*
