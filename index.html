@@ -60,7 +60,7 @@
     color: var(--metin);
     font: 15px/1.55 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   }
-  .kap { max-width: 1000px; margin: 0 auto; padding: 32px 16px 64px; }
+  .kap { max-width: 1480px; margin: 0 auto; padding: 32px clamp(16px, 3vw, 40px) 64px; }
 
   header { margin-bottom: 24px; }
   header h1 {
@@ -222,7 +222,9 @@
   table { border-collapse: collapse; width: 100%; font-size: 13px; }
   th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--cizgi); vertical-align: top; }
   th { background: var(--yuzey-2); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--soluk); }
-  td.ornek { white-space: nowrap; }
+  /* Örnek sütunu satır kaydırır; düğme sütunu sabit genişlikte hep görünür kalır. */
+  td.ornek { min-width: 170px; max-width: 340px; overflow-wrap: anywhere; }
+  th.islem-baslik, td.islem { width: 1%; }
 
   .kural-arac { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
     padding: 12px 18px; border-top: 1px solid var(--cizgi); font-size: 13px; color: var(--soluk); }
@@ -353,7 +355,7 @@
     </div>
     <div class="tablo-kap">
       <table>
-        <thead><tr><th>Kategori</th><th>Seviye</th><th>Örnek</th><th>Açıklama</th><th><span class="tuzak">İşlem</span></th></tr></thead>
+        <thead><tr><th>Kategori</th><th>Seviye</th><th>Örnek</th><th>Açıklama</th><th class="islem-baslik"><span class="tuzak">İşlem</span></th></tr></thead>
         <tbody id="kural-tablo"></tbody>
       </table>
     </div>
