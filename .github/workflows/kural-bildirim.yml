@@ -1,0 +1,29 @@
+# Yeni kural önerisi açılınca depo sahibine bildirim gönderir.
+# Öneriler Apps Script'te depo sahibinin anahtarıyla açıldığı için GitHub, sahibine
+# "kendi yaptığı" işlem diye bildirim göndermez. Bot sahibini anıp kaydı ona atayınca
+# bildirim (mobil uygulama dahil) gelir.
+name: Kural önerisi bildirimi
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  bildir:
+    if: contains(github.event.issue.labels.*.name, 'kural-önerisi')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const no = context.payload.issue.number;
+            await github.rest.issues.addAssignees({ owner, repo, issue_number: no, assignees: [owner] }).catch(() => {});
+            await github.rest.issues.createComment({
+              owner, repo, issue_number: no,
+              body: '🔔 @' + owner + ' yeni kural önerisi onayınızı bekliyor.\n\n' +
+                    '✅ Onay: **onaylandı** etiketini ekleyin · ❌ Red: kaydı kapatın'
+            });
