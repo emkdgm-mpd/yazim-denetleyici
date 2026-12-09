@@ -717,7 +717,7 @@
     var pler = paragrafElemanlari(belge);
     var ctx = {
       id: Math.max(enBuyukId(belge) + 1, secenek.idBaslangic || 0),
-      yazar: secenek.yazar || 'ÖD Robotu',
+      yazar: secenek.yazar || 'Bilgi Notu Yazım Denetleyicisi',
       tarih: secenek.tarih || new Date().toISOString().replace(/\.\d+Z$/, 'Z')
     };
     var uygulanan = [], atlanan = [];

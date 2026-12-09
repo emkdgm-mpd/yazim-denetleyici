@@ -48,7 +48,10 @@ Bilgi notunu TDK yazım kuralları, sayı/noktalama biçimi ve birim kuralların
 
 ### Siteden öneriyle (herkes)
 
-Sayfanın altındaki **Kural listesi** bölümünde **Kural ekle** düğmesi ve listedeki kuralların yanında **Çıkar** düğmesi vardır. Öneriler yöneticinin onayına gider; yönetici GitHub mobil uygulamasından `onaylandı` etiketiyle onaylar ya da kaydı kapatarak reddeder. Kurulum: [kurulum/KURULUM.md](kurulum/KURULUM.md). Yalnızca sözcük listesindeki kurallar siteden çıkarılabilir; TDK ve biçim kuralları kod içindedir.
+Sayfanın altındaki **Kural listesi** bölümünde **Kural ekle** düğmesi, listedeki her kuralın yanında **Düzelt** ve sözcük listesi kurallarında **Çıkar** düğmesi vardır. Öneriler yöneticinin onayına gider; yönetici GitHub mobil uygulamasından `onaylandı` etiketiyle onaylar ya da kaydı kapatarak reddeder. Kurulum: [kurulum/KURULUM.md](kurulum/KURULUM.md).
+
+- Sözcük listesindeki bir kuralı **Düzelt**: pencere kuralın değerleriyle dolu açılır; onaylanınca eski satırın yerine yenisi yazılır.
+- Kod içindeki bir kuralı (TDK, biçim) **Düzelt**: kuralın yanlış çalıştığı örnek ve açıklama gönderilir. Otomatik uygulanamaz; onaylanınca kayda `elle-düzenlenecek` etiketi eklenir ve kural elle düzeltilene kadar kayıt açık kalır.
 
 ### GitHub'da doğrudan (yönetici)
 

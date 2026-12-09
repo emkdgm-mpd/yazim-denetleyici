@@ -327,7 +327,7 @@
             <button class="dugme ikincil" id="csv">Listeyi indir (CSV)</button>
           </div>
           <label class="yazar" id="yazar-alan" hidden>Değişikliklerde görünecek ad
-            <input id="yazar" type="text" value="Yazım Denetleyicisi" maxlength="60">
+            <input id="yazar" type="text" value="Bilgi Notu Yazım Denetleyicisi" maxlength="60">
           </label>
         </div>
       </div>
@@ -366,27 +366,31 @@
         <p class="alt" id="oneri-alt">Öneriniz onaya gönderilir. Onaylanırsa birkaç dakika içinde herkesin listesine eklenir.</p>
       </div>
 
+      <div id="oneri-mevcut" hidden>
+        <div class="alan"><span id="o-mevcut-etiket">Mevcut kural</span><span class="kural-satir" id="o-mevcut-satir"></span></div>
+      </div>
+
       <div id="oneri-ekle" class="iki-alan-kap" style="display:grid;gap:14px">
         <div class="iki-alan">
-          <label class="alan">Hatalı ifade <small>Boş bırakılabilir.</small>
+          <label class="alan"><span><span id="o-yanlis-etiket">Hatalı ifade</span> <small id="o-yanlis-not">Boş bırakılabilir.</small></span>
             <input type="text" id="o-yanlis" maxlength="80" autocomplete="off" placeholder="ör. plân">
           </label>
-          <label class="alan">Doğru ifade <small>Zorunlu.</small>
+          <label class="alan"><span><span id="o-dogru-etiket">Doğru ifade</span> <small id="o-dogru-not">Zorunlu.</small></span>
             <input type="text" id="o-dogru" maxlength="80" autocomplete="off" placeholder="ör. plan">
           </label>
         </div>
         <p class="alt" id="o-kural-anlami">Hatalı ifade boş bırakılırsa yalnızca doğru ifade dikkate alınır: büyük/küçük harfi farklı yazılmış hâlleri yakalanıp doğru ifadeye çevrilir (ör. "İran savaşı" → "İran Savaşı").</p>
-        <label class="secenek"><input type="checkbox" id="o-ekli">
+        <label class="secenek" id="o-ekli-alan"><input type="checkbox" id="o-ekli">
           <span>Ek almış hâllerini de yakala<small>"plân" kuralı "plânlama, plânın" yazımlarını da düzeltir.</small></span></label>
-        <label class="secenek"><input type="checkbox" id="o-kontrol">
+        <label class="secenek" id="o-kontrol-alan"><input type="checkbox" id="o-kontrol">
           <span>Kesin hata değil, "Kontrol" olarak işaretlensin<small>Bağlama göre doğru da olabilen yazımlar için. Düzeltme kendiliğinden seçilmez.</small></span></label>
-        <label class="alan">Açıklama <small>İsteğe bağlı; bulguda görünür.</small>
+        <label class="alan" id="o-aciklama-alan">Açıklama <small>İsteğe bağlı; bulguda görünür.</small>
           <input type="text" id="o-aciklama" maxlength="200" autocomplete="off" placeholder="ör. Şapkasız yazılır.">
         </label>
       </div>
 
       <div id="oneri-cikar" hidden>
-        <div class="alan">Çıkarılacak kural<span class="kural-satir" id="o-cikar-satir"></span></div>
+        <div class="alan"><span id="o-cikar-etiket">Çıkarılacak kural</span><span class="kural-satir" id="o-cikar-satir"></span></div>
       </div>
 
       <label class="alan"><span id="o-gerekce-etiket">Gerekçe <small>İsteğe bağlı.</small></span>
@@ -458,7 +462,11 @@
   function uyar(mesaj) { bildir('uyari', mesaj ? kacis(mesaj) : '', 'hata'); }
 
   // Değişiklik yazarı adı bu tarayıcıda hatırlanır.
-  try { var kayitli = localStorage.getItem('denetleyici-yazar'); if (kayitli) $('yazar').value = kayitli; } catch (e) { /* yok say */ }
+  // Eski varsayılan adlar kayıtlıysa yeni varsayılan kullanılır.
+  try {
+    var kayitli = localStorage.getItem('denetleyici-yazar');
+    if (kayitli && ['Yazım Denetleyicisi', 'ÖD Robotu'].indexOf(kayitli) < 0) $('yazar').value = kayitli;
+  } catch (e) { /* yok say */ }
   $('yazar').addEventListener('change', function () {
     try { localStorage.setItem('denetleyici-yazar', $('yazar').value.trim()); } catch (e) { /* yok say */ }
   });
@@ -794,7 +802,7 @@
         tur: b.tur, yon: b.yon, hedef: b.hedef, bulgu: b
       });
     });
-    var yazar = $('yazar').value.trim() || 'Yazım Denetleyicisi';
+    var yazar = $('yazar').value.trim() || 'Bilgi Notu Yazım Denetleyicisi';
     var tarih = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
     var uygulanan = 0, atlanan = [];
     var id = 0;
@@ -882,13 +890,28 @@
   var mevcutYanlislar = Object.keys(kaynakSatir).map(function (k) { return k.slice(7).toLocaleLowerCase('tr-TR'); });
 
   $('kural-baslik').textContent = 'Kural listesi (' + tabloKurallari.length + ' kural)';
+  var kuralBul = {};
+  tabloKurallari.forEach(function (k) { kuralBul[k.id] = k; });
   $('kural-tablo').innerHTML = tabloKurallari.map(function (k) {
-    var cikar = kaynakSatir[k.id]
-      ? '<button class="metin-dugme" type="button" data-cikar="' + kacis(k.id) + '">Çıkar</button>' : '';
+    var dugmeler = '<button class="metin-dugme" type="button" data-duzelt="' + kacis(k.id) + '">Düzelt</button>';
+    if (kaynakSatir[k.id]) dugmeler += ' · <button class="metin-dugme" type="button" data-cikar="' + kacis(k.id) + '">Çıkar</button>';
     return '<tr><td><span class="rozet ' + kacis(k.kategori) + '">' + kacis(k.kategori) + '</span></td>' +
       '<td><span class="rozet ' + k.seviye + '">' + (k.seviye === 'hata' ? 'Hata' : 'Kontrol') + '</span></td>' +
-      '<td class="ornek">' + kacis(k.ornek) + '</td><td>' + kacis(k.aciklama) + '</td><td class="islem">' + cikar + '</td></tr>';
+      '<td class="ornek">' + kacis(k.ornek) + '</td><td>' + kacis(k.aciklama) + '</td><td class="islem">' + dugmeler + '</td></tr>';
   }).join('');
+
+  // Liste satırını form alanlarına ayırır: "? plân* => plan   # açıklama"
+  function satirCoz(satir) {
+    var s = satir.trim(), r = { kontrol: false, ekli: false, aciklama: '' };
+    if (s.charAt(0) === '?') { r.kontrol = true; s = s.slice(1).trim(); }
+    var d = s.indexOf('#'); if (d >= 0) { r.aciklama = s.slice(d + 1).trim(); s = s.slice(0, d).trim(); }
+    var p = s.split('=>');
+    r.yanlis = p[0].trim().replace(/\s+/g, ' ');
+    r.dogru = (p[1] || '').trim().replace(/\s+/g, ' ');
+    if (r.yanlis.slice(-1) === '*') { r.ekli = true; r.yanlis = r.yanlis.slice(0, -1).trim(); }
+    if (r.yanlis === r.dogru) r.yanlis = '';     // yalnızca doğru ifadeyle kurulmuş kural
+    return r;
+  }
 
   // --- Kural önerisi (Google Apps Script üzerinden GitHub'a) ---------------
   var pencere = $('oneri-pencere');
@@ -919,38 +942,76 @@
     return 'Metindeki "' + y + '"' + ek + ', "' + d + '" olarak düzeltilir.';
   }
   function onizle() {
-    var s = oneri.islem === 'ekle' ? eklenecekSatir() : '';
+    var listeIslemi = oneri.islem === 'ekle' || oneri.islem === 'degistir';
+    var s = listeIslemi ? eklenecekSatir() : '';
     $('o-onizleme').hidden = !s;
+    $('o-onizleme').firstChild.textContent = oneri.islem === 'degistir' ? 'Kuralın yeni hâli:' : 'Listeye eklenecek satır:';
     $('o-onizleme-satir').textContent = s;
+    $('o-kural-anlami').hidden = !listeIslemi;
     $('o-kural-anlami').textContent = kuralAnlami();
   }
-  function oneriAc(islem, satir) {
-    oneri = { islem: islem, satir: satir || '', acilis: Date.now() };
+
+  // islem: 'ekle' | 'cikar' | 'degistir' (liste kuralı) | 'kod' (kod içindeki kural)
+  var PENCERE = {
+    ekle: { baslik: 'Kural ekle', alt: 'Öneriniz onaya gönderilir. Onaylanırsa birkaç dakika içinde herkesin listesine eklenir.',
+      gerekce: 'Gerekçe <small>İsteğe bağlı.</small>' },
+    cikar: { baslik: 'Kuralın çıkarılmasını öner', alt: 'Öneriniz onaya gönderilir. Onaylanırsa kural listeden çıkarılır.',
+      gerekce: 'Gerekçe <small>Zorunlu: kural neden çıkarılmalı?</small>' },
+    degistir: { baslik: 'Kuralı düzelt', alt: 'Kutulardaki değerleri değiştirin. Öneriniz onaya gönderilir; onaylanırsa kuralın yerine yeni hâli yazılır.',
+      gerekce: 'Gerekçe <small>İsteğe bağlı.</small>' },
+    kod: { baslik: 'Kuralı düzelt', alt: 'Bu kural kod içinde tanımlı; onaylanınca elle düzenlenir. Kuralın yanlış çalıştığı bir örnek yazın: metinde ne vardı, ne olmalıydı?',
+      gerekce: 'Ne yanlış çalışıyor? <small>Zorunlu.</small>' }
+  };
+  function oneriAc(islem, kural) {
+    var satir = kural ? kaynakSatir[kural.id] : '';
+    oneri = { islem: islem, satir: satir || '', kural: kural || null, acilis: Date.now() };
     $('oneri-form').reset();
     oneriDurum('');
-    var ekle = islem === 'ekle';
-    $('oneri-ekle').hidden = !ekle;
-    $('oneri-ekle').style.display = ekle ? 'grid' : 'none';
-    $('oneri-cikar').hidden = ekle;
+    var p = PENCERE[islem];
+    var alanlar = islem !== 'cikar';
+    $('oneri-ekle').hidden = !alanlar;
+    $('oneri-ekle').style.display = alanlar ? 'grid' : 'none';
+    $('oneri-cikar').hidden = islem !== 'cikar';
     $('o-cikar-satir').textContent = satir || '';
-    $('oneri-baslik').textContent = ekle ? 'Kural ekle' : 'Kuralın çıkarılmasını öner';
-    $('oneri-alt').textContent = ekle
-      ? 'Öneriniz onaya gönderilir. Onaylanırsa birkaç dakika içinde herkesin listesine eklenir.'
-      : 'Öneriniz onaya gönderilir. Onaylanırsa kural listeden çıkarılır.';
-    $('o-gerekce-etiket').innerHTML = ekle ? 'Gerekçe <small>İsteğe bağlı.</small>' : 'Gerekçe <small>Zorunlu: kural neden çıkarılmalı?</small>';
+    // Liste kuralında satırın kendisi, kod kuralında örneği ve açıklaması gösterilir.
+    $('oneri-mevcut').hidden = !(islem === 'degistir' || islem === 'kod');
+    $('o-mevcut-etiket').textContent = islem === 'kod' ? 'Kural (' + kural.kategori + ')' : 'Mevcut kural';
+    $('o-mevcut-satir').textContent = islem === 'kod' ? kural.ornek + (kural.aciklama ? '\n' + kural.aciklama : '') : (satir || '');
+    $('o-mevcut-satir').style.whiteSpace = 'pre-wrap';
+    // Kod kurallarında yalnızca örnek istenir; liste seçenekleri gizlenir.
+    ['o-ekli-alan', 'o-kontrol-alan', 'o-aciklama-alan'].forEach(function (id) { $(id).hidden = islem === 'kod'; });
+    $('o-yanlis').placeholder = islem === 'kod' ? 'ör. Hane halkı Gelişmeleri' : 'ör. plân';
+    $('o-dogru').placeholder = islem === 'kod' ? 'ör. Hane Halkı Gelişmeleri' : 'ör. plan';
+    $('o-yanlis-etiket').textContent = islem === 'kod' ? 'Metinde ne vardı' : 'Hatalı ifade';
+    $('o-dogru-etiket').textContent = islem === 'kod' ? 'Ne olmalıydı' : 'Doğru ifade';
+    $('o-yanlis-not').textContent = islem === 'kod' ? 'İsteğe bağlı.' : 'Boş bırakılabilir.';
+    $('o-dogru-not').textContent = islem === 'kod' ? 'İsteğe bağlı.' : 'Zorunlu.';
+    if (islem === 'degistir') {
+      var c = satirCoz(satir);
+      $('o-yanlis').value = c.yanlis; $('o-dogru').value = c.dogru; $('o-aciklama').value = c.aciklama;
+      $('o-ekli').checked = c.ekli; $('o-kontrol').checked = c.kontrol;
+    }
+    $('oneri-baslik').textContent = p.baslik;
+    $('oneri-alt').textContent = p.alt;
+    $('o-gerekce-etiket').innerHTML = p.gerekce;
     $('oneri-gonder').disabled = false;
     $('oneri-gonder').textContent = 'Onaya gönder';
     try { $('o-ad').value = localStorage.getItem('denetleyici-oneren') || ''; } catch (e) { /* yok say */ }
     onizle();
+    if (islem === 'kod') $('o-kural-anlami').hidden = true;
     if (pencere.showModal) pencere.showModal(); else pencere.setAttribute('open', '');
-    (ekle ? $('o-yanlis') : $('o-gerekce')).focus();
+    (islem === 'cikar' ? $('o-gerekce') : $('o-yanlis')).focus();
   }
   function oneriKapat() { if (pencere.close) pencere.close(); else pencere.removeAttribute('open'); }
 
   $('kural-ekle-ac').addEventListener('click', function () { oneriAc('ekle'); });
   $('kural-tablo').addEventListener('click', function (e) {
-    var b = e.target.closest('[data-cikar]');
-    if (b) oneriAc('cikar', kaynakSatir[b.getAttribute('data-cikar')]);
+    var b = e.target.closest('[data-cikar], [data-duzelt]');
+    if (!b) return;
+    var id = b.getAttribute('data-cikar') || b.getAttribute('data-duzelt');
+    var k = kuralBul[id];
+    if (b.hasAttribute('data-cikar')) oneriAc('cikar', k);
+    else oneriAc(kaynakSatir[id] ? 'degistir' : 'kod', k);
   });
   $('oneri-kapat').addEventListener('click', oneriKapat);
   ['o-yanlis', 'o-dogru', 'o-aciklama', 'o-ekli', 'o-kontrol'].forEach(function (id) {
@@ -968,7 +1029,15 @@
       site: $('o-site').value,                // bot tuzağı: insanlar bu alanı görmez
       sure: Date.now() - oneri.acilis
     };
-    if (oneri.islem === 'ekle') {
+    if (oneri.islem === 'kod') {
+      veri.kural = oneri.kural.id;
+      veri.ornek = oneri.kural.ornek;
+      veri.yanlis = alanDegeri('o-yanlis');
+      veri.dogru = alanDegeri('o-dogru');
+      if (!veri.gerekce) return oneriDurum('Kuralda neyin yanlış çalıştığını yazın.');
+      if (/[`]/.test(veri.yanlis + veri.dogru)) return oneriDurum('` işareti kullanılamaz.');
+    } else if (oneri.islem === 'ekle' || oneri.islem === 'degistir') {
+      if (oneri.islem === 'degistir') veri.eski = oneri.satir;
       veri.dogru = alanDegeri('o-dogru');
       veri.yanlis = alanDegeri('o-yanlis');        // boş olabilir: yalnızca doğru ifade dikkate alınır
       veri.aciklama = alanDegeri('o-aciklama');
@@ -982,8 +1051,13 @@
         return oneriDurum('Hatalı ifade boşken kural yalnızca büyük/küçük harf yazımını denetler; "' + veri.dogru +
           '" tamamen küçük harfli olduğu için hiçbir şey yakalamaz. Hatalı ifadeyi de girin.');
       }
-      if (mevcutYanlislar.indexOf(anahtarYanlis.toLocaleLowerCase('tr-TR')) >= 0) {
-        return oneriDurum('"' + anahtarYanlis + '" için listede zaten bir kural var. Değiştirmek istiyorsanız önce o kuralın çıkarılmasını önerin.');
+      var eskiAnahtar = oneri.islem === 'degistir' ? (satirAnahtari(oneri.satir) || '').toLocaleLowerCase('tr-TR') : null;
+      var yeniAnahtar = anahtarYanlis.toLocaleLowerCase('tr-TR');
+      if (yeniAnahtar !== eskiAnahtar && mevcutYanlislar.indexOf(yeniAnahtar) >= 0) {
+        return oneriDurum('"' + anahtarYanlis + '" için listede zaten bir kural var. O kuralı düzeltmek için listede onun yanındaki "Düzelt" düğmesini kullanın.');
+      }
+      if (oneri.islem === 'degistir' && eklenecekSatir().replace(/\s+/g, ' ') === oneri.satir.replace(/\s+/g, ' ')) {
+        return oneriDurum('Kuralda bir değişiklik yapmadınız.');
       }
     } else {
       veri.satir = oneri.satir;
@@ -1000,7 +1074,8 @@
       .then(function (r) { return r.json(); })
       .then(function (c) {
         if (!c.ok) throw new Error(c.mesaj || 'Öneri gönderilemedi.');
-        oneriDurum('Öneriniz onaya gönderildi' + (c.no ? ' (öneri no: ' + c.no + ')' : '') + '. Onaylanırsa birkaç dakika içinde listede görünür.', 'tamam');
+        oneriDurum('Öneriniz onaya gönderildi' + (c.no ? ' (öneri no: ' + c.no + ')' : '') + '. ' +
+          (veri.islem === 'kod' ? 'Onaylanırsa kural düzenlenecek.' : 'Onaylanırsa birkaç dakika içinde listede görünür.'), 'tamam');
         $('oneri-gonder').textContent = 'Gönderildi';
       })
       .catch(function (err) {

@@ -44,13 +44,24 @@ module.exports = async ({ github, context, core, exec }) => {
     return vazgec('@' + onaylayan + ' kullanıcısının onay yetkisi yok.');
   }
 
-  const m = (kayit.body || '').replace(/\r\n/g, '\n').match(/```kural\nislem: (ekle|cikar)\nsatir: ([^\n]*)\n```/);
+  const govde = (kayit.body || '').replace(/\r\n/g, '\n');
+
+  // Kod içindeki kurallar otomatik değiştirilemez: kayıt açık kalır, elle düzenlenir.
+  if (/```kural-kod\n/.test(govde)) {
+    await yorum('📝 Onaylandı. Bu kural kod içinde (`tdkkuralları.js`) tanımlı olduğu için otomatik uygulanamaz; ' +
+      'kayıt, kural elle düzenlenene kadar açık kalacak.');
+    await github.rest.issues.addLabels({ owner, repo, issue_number: no, labels: ['elle-düzenlenecek'] }).catch(() => {});
+    return;
+  }
+
+  const m = govde.match(/```kural\nislem: (ekle|cikar|degistir)\n(?:eski: ([^\n]*)\n)?satir: ([^\n]*)\n```/);
   if (!m) return vazgec('Bu kayıtta okunabilir bir kural önerisi bulunamadı.');
   const islem = m[1];
-  const satir = m[2].trim();
-  if (!satir || satir.length > 400 || /[`\\\r\n]|\$\{/.test(satir) || !anahtar(satir)) {
-    return vazgec('Önerilen satır geçersiz: `' + satir.replace(/`/g, "'") + '`');
-  }
+  const eski = (m[2] || '').trim();
+  const satir = m[3].trim();
+  const gecersiz = (s) => !s || s.length > 400 || /[`\\\r\n]|\$\{/.test(s) || !anahtar(s);
+  if (gecersiz(satir)) return vazgec('Önerilen satır geçersiz: `' + satir.replace(/`/g, "'") + '`');
+  if (islem === 'degistir' && gecersiz(eski)) return vazgec('Düzeltilecek eski satır okunamadı.');
 
   const dosya = path.join(process.env.GITHUB_WORKSPACE, 'birim-kurallari.js');
   const icerik = fs.readFileSync(dosya, 'utf8');
@@ -68,6 +79,14 @@ module.exports = async ({ github, context, core, exec }) => {
     if (!satirlar.some((l) => l.trim() === BOLUM_BASLIGI)) satirlar.push('', BOLUM_BASLIGI);
     satirlar.push(satir);
     ozet = 'Kural eklendi';
+  } else if (islem === 'degistir') {
+    const eskiAnahtar = anahtar(eski);
+    const i = satirlar.findIndex((l) => anahtar(l) === eskiAnahtar);
+    if (i < 0) return vazgec('Düzeltilecek kural listede bulunamadı; değişmiş ya da çıkarılmış olabilir.');
+    const cakisan = satirlar.find((l, j) => j !== i && anahtar(l) === yeniAnahtar);
+    if (cakisan) return vazgec('Yeni hâli listedeki başka bir kuralla çakışıyor: `' + cakisan.trim() + '`');
+    ozet = 'Kural düzeltildi';
+    satirlar[i] = satir;
   } else {
     const i = satirlar.findIndex((l) => anahtar(l) === yeniAnahtar);
     if (i < 0) return vazgec('Bu kural listede bulunamadı; daha önce çıkarılmış olabilir.');
@@ -92,6 +111,6 @@ module.exports = async ({ github, context, core, exec }) => {
   await exec.exec('git', ['commit', '-m', ozet + ': ' + satir.split('#')[0].trim() + ' (#' + no + ', onaylayan: ' + onaylayan + ')']);
   await exec.exec('git', ['push']);
 
-  await yorum('✅ ' + ozet + ':\n\n```\n' + satir + '\n```\n\nSite birkaç dakika içinde güncellenir.');
+  await yorum('✅ ' + ozet + ':\n\n```\n' + (islem === 'degistir' ? '- ' + eski + '\n+ ' : '') + satir + '\n```\n\nSite birkaç dakika içinde güncellenir.');
   await github.rest.issues.update({ owner, repo, issue_number: no, state: 'closed', state_reason: 'completed' });
 };

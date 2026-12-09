@@ -28,7 +28,24 @@ function doPost(e) {
     var ad = temizle(v.ad, 60);
     var gerekce = temizle(v.gerekce, 500);
 
-    if (v.islem === 'ekle') {
+    var eski = '', kodBlogu = false;
+    if (v.islem === 'degistir') {
+      eski = temizle(v.eski, 400);
+      if (!eski || eski.indexOf('=>') < 0 || /[`\\\r\n]|\$\{/.test(eski)) return yanit(false, 'Düzeltilecek kural okunamadı.');
+    }
+    if (v.islem === 'kod') {
+      // Kod içindeki kural: otomatik uygulanmaz, yönetici elle düzenler.
+      var kuralId = temizle(v.kural, 80), ornek = temizle(v.ornek, 200);
+      var vardi = temizle(v.yanlis, 200), olmali = temizle(v.dogru, 200);
+      if (!kuralId) return yanit(false, 'Kural okunamadı.');
+      if (!gerekce) return yanit(false, 'Kuralda neyin yanlış çalıştığını yazın.');
+      if (/`/.test(vardi + olmali)) return yanit(false, '` işareti kullanılamaz.');
+      baslik = 'Kural düzeltme (kod): ' + kuralId;
+      satir = '';
+      kodBlogu = true;
+      aciklamaMetni = 'Kod içindeki "' + kuralId + '" kuralı (' + ornek + ') için düzeltme önerisi. Otomatik uygulanmaz; onaylanırsa kural elle düzenlenir.' +
+        (vardi ? '\n**Metinde ne vardı:** ' + vardi : '') + (olmali ? '\n**Ne olmalıydı:** ' + olmali : '');
+    } else if (v.islem === 'ekle' || v.islem === 'degistir') {
       // Hatalı ifade boşsa yalnızca doğru ifade dikkate alınır: "İran Savaşı => İran Savaşı"
       // kuralı, büyük/küçük harfi farklı yazılmış hâlleri yakalayıp doğru ifadeye çevirir.
       var dogru = temizle(v.dogru, 80), aciklama = temizle(v.aciklama, 200);
@@ -42,8 +59,9 @@ function doPost(e) {
       }
       var ekMetni = v.ekli ? ' (ek almış hâlleriyle birlikte)' : '';
       satir = (v.kontrol ? '? ' : '') + yanlis + (v.ekli ? '*' : '') + ' => ' + dogru + (aciklama ? '   # ' + aciklama : '');
-      baslik = yalnizHarf ? 'Kural ekle: ' + dogru + ' (yazım biçimi)' : 'Kural ekle: ' + yanlis + ' → ' + dogru;
-      aciklamaMetni = (yalnizHarf
+      var onEk = v.islem === 'degistir' ? 'Kural düzelt: ' : 'Kural ekle: ';
+      baslik = onEk + (yalnizHarf ? dogru + ' (yazım biçimi)' : yanlis + ' → ' + dogru);
+      aciklamaMetni = (v.islem === 'degistir' ? 'Mevcut kural `' + eski + '` yerine: ' : '') + (yalnizHarf
         ? 'Metinde "' + dogru + '"' + ekMetni + ' büyük/küçük harfi farklı yazılmışsa "' + dogru + '" olarak düzeltilir.'
         : '"' + yanlis + '"' + ekMetni + ' yazımı "' + dogru + '" olarak düzeltilir.') +
         ' Seviye: ' + (v.kontrol ? 'Kontrol' : 'Hata') + '.';
@@ -59,20 +77,21 @@ function doPost(e) {
 
     if (!sinirIcinde()) return yanit(false, 'Şu anda çok fazla öneri geldi. Lütfen bir saat sonra yeniden deneyin.');
 
-    var govde = [
-      '```kural',
-      'islem: ' + v.islem,
-      'satir: ' + satir,
-      '```',
+    var blok = kodBlogu
+      ? ['```kural-kod', 'kural: ' + temizle(v.kural, 80), '```']
+      : ['```kural', 'islem: ' + v.islem].concat(eski ? ['eski: ' + eski] : []).concat(['satir: ' + satir, '```']);
+    var govde = blok.concat([
       '',
       '**Ne yapar:** ' + aciklamaMetni,
       '**Öneren:** ' + (ad || '(belirtilmedi)'),
       '**Gerekçe:** ' + (gerekce || '(belirtilmedi)'),
       '',
       '---',
-      '✅ Onaylamak için bu kayda **onaylandı** etiketini ekleyin; kural listeye otomatik işlenir.',
+      kodBlogu
+        ? '✅ Kabul ediyorsanız **onaylandı** etiketini ekleyin; kayıt, kural elle düzenlenene kadar açık kalır.'
+        : '✅ Onaylamak için bu kayda **onaylandı** etiketini ekleyin; kural listeye otomatik işlenir.',
       '❌ Reddetmek için kaydı kapatın.'
-    ].join('\n');
+    ]).join('\n');
 
     var token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
     if (!token) return yanit(false, 'Aracı ayarlanmamış (GITHUB_TOKEN yok). Yöneticiye bildirin.');
