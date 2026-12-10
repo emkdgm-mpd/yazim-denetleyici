@@ -138,6 +138,12 @@
     return sozcukler.slice(1).some(function (s) { return /^\p{Lu}\p{Ll}/u.test(s); });
   }
 
+  // Başlıklarda her sözcük büyük yazıldığından ("Türk Lirası Mevduatı") bu kurallar başlıkları atlar.
+  function baslikDisi(k) {
+    k.kosul = function (m, p, paragraf) { return !baslikMi(paragraf, p); };
+    return k;
+  }
+
   // ======================================================================
   // 1) TDK — SÖZCÜK YAZIMI
   // ======================================================================
@@ -204,8 +210,166 @@
       ornek: 'ön görü → öngörü',
       desen: /(?<![\p{L}\p{N}])([öÖ]n)\s+(görü)(?!ş)(\p{L}*)/,
       oneri: function (m) { return m[1] + m[2] + m[3]; }
-    })
+    }),
+
+    // --- Bitişik / ayrı yazılan sözcükler ---
+    kelime('hiç biri', 'hiçbiri', '"Hiçbiri" bitişik yazılır.'),
+    kelime('hiç birin', 'hiçbirin', '"Hiçbiri" bitişik yazılır.', { ekli: true }),
+    kelime('bir çoğ', 'birçoğ', '"Birçoğu" bitişik yazılır.', { ekli: true }),
+    kelime('bir birin', 'birbirin', '"Birbiri" bitişik yazılır.', { ekli: true }),
+    kelime('bir birler', 'birbirler', '"Birbiri" bitişik yazılır.', { ekli: true }),
+    kelime('biraray', 'bir aray', '"Bir araya" ayrı yazılır.', { ekli: true }),
+    kelime('birarada', 'bir arada', '"Bir arada" ayrı yazılır.'),
+    kelime('arasıra', 'ara sıra', '"Ara sıra" ayrı yazılır.'),
+    kelime('öteyandan', 'öte yandan', '"Öte yandan" ayrı yazılır.'),
+    kelime('olağan üstü', 'olağanüstü', '"Olağanüstü" bitişik yazılır.', { ekli: true }),
+    kelime('satınal', 'satın al', '"Satın almak" ayrı yazılır (satın alma, satın alınan).', { ekli: true }),
+    kelime('işyer', 'iş yer', '"İş yeri" ayrı yazılır.', { ekli: true }),
+    kelime('işadam', 'iş adam', '"İş adamı" ayrı yazılır.', { ekli: true }),
+    kelime('işkolu', 'iş kolu', '"İş kolu" ayrı yazılır.', { ekli: true }),
+    kelime('iş veren', 'işveren', '"İşveren" bitişik yazılır.', { ekli: true }),
+    kelime('hanehalk', 'hane halk', '"Hane halkı" ayrı yazılır.', { ekli: true }),
+    kelime('makro ekonomi', 'makroekonomi', '"Makroekonomi, makroekonomik" bitişik yazılır.', { ekli: true }),
+    kelime('mikro ekonomi', 'mikroekonomi', '"Mikroekonomi, mikroekonomik" bitişik yazılır.', { ekli: true }),
+    kelime('sosyo ekonomik', 'sosyoekonomik', '"Sosyoekonomik" bitişik yazılır.', { ekli: true }),
+    kelime('sosyo-ekonomik', 'sosyoekonomik', '"Sosyoekonomik" bitişik yazılır.', { ekli: true }),
+    kelime('işgüc', 'iş güc', 'TDK\'ye göre "iş gücü" ayrı yazılır. Kurum ya da yayın adında geçiyorsa (TÜİK İşgücü İstatistikleri) olduğu gibi bırakın.',
+      { ekli: true, seviye: 'kontrol' }),
+    kelime('özkaynak', 'öz kaynak', 'TDK\'ye göre "öz kaynak" ayrı yazılır. Mevzuat terimi olarak geçiyorsa olduğu gibi bırakın.',
+      { ekli: true, seviye: 'kontrol' }),
+    kelime('özsermaye', 'öz sermaye', 'TDK\'ye göre "öz sermaye" ayrı yazılır.', { ekli: true, seviye: 'kontrol' }),
+    kelime('bir takım', 'birtakım', '"Bazı" anlamındaki "birtakım" bitişik yazılır. "Bir takım" (bir ekip) anlamındaysa doğrudur.',
+      { seviye: 'kontrol' }),
+
+    // --- "de/da" ve "ki" bağlaçları ---
+    kelime('yinede', 'yine de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('dahada', 'daha da', 'Bağlaç olan "da" ayrı yazılır.'),
+    kelime('hemde', 'hem de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('çokda', 'çok da', 'Bağlaç olan "da" ayrı yazılır.'),
+    kelime('pekde', 'pek de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('hiçde', 'hiç de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('belkide', 'belki de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('öylede', 'öyle de', 'Bağlaç olan "de" ayrı yazılır.'),
+    kelime('halbuki', 'hâlbuki', '"Hâlbuki" bitişik ve düzeltme işaretiyle yazılır.'),
+    kelime('halbu ki', 'hâlbuki', '"Hâlbuki" bitişik ve düzeltme işaretiyle yazılır.'),
+    kelime('oysa ki', 'oysaki', '"Oysaki" bitişik yazılır.'),
+    kelime('madem ki', 'mademki', '"Mademki" bitişik yazılır.'),
+    kelime('çünki', 'çünkü'),
+
+    // --- Düzeltme işareti (şapka) ---
+    kelime('halihazır', 'hâlihazır', '"Hâlihazırda" düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('halde', 'hâlde', '"Hâl" sözcüğü düzeltme işaretiyle yazılır (olduğu hâlde, bu hâlde).', { ekli: true }),
+    kelime('hali', 'hâli', '"Hâl" sözcüğü düzeltme işaretiyle yazılır (durgunluk hâli).'),
+    kelime('halleri', 'hâlleri', '"Hâl" sözcüğü düzeltme işaretiyle yazılır.'),
+    kelime('hala', 'hâlâ', '"Henüz, şimdi de" anlamındaki sözcük "hâlâ" yazılır. Akrabalık adı "hala" ise doğrudur.', { seviye: 'kontrol' }),
+    kelime('hakim', 'hâkim', '"Hâkim" düzeltme işaretiyle yazılır (hâkimiyet, hâkim olmak).', { ekli: true }),
+    kelime('kağıt', 'kâğıt', '"Kâğıt" düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('kağıd', 'kâğıd', '"Kâğıt" düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('dükkan', 'dükkân', null, { ekli: true }),
+    kelime('rüzgar', 'rüzgâr', null, { ekli: true }),
+    kelime('hikaye', 'hikâye', null, { ekli: true }),
+    kelime('ilâve', 'ilave', '"İlave" düzeltme işaretsiz yazılır.', { ekli: true }),
+    kelime('lâzım', 'lazım', '"Lazım" düzeltme işaretsiz yazılır.', { ekli: true }),
+    kelime('milli', 'millî', 'Nispet eki almış "millî" düzeltme işaretiyle yazılır (millî gelir).'),
+    kelime('Resmi Gazete', 'Resmî Gazete', '"Resmî Gazete" düzeltme işaretiyle yazılır.', { ekli: true }),
+    kural({
+      id: 'resmî',
+      seviye: 'kontrol',
+      aciklama: '"Devlete ait" anlamındaki sıfat düzeltme işaretiyle yazılır (resmî rezerv, resmî istatistik). "Onun resmi (fotoğrafı)" anlamındaysa doğrudur.',
+      ornek: 'resmi rezervler → resmî rezervler',
+      desen: /(?<![\p{L}\p{N}])([rR]esm)i(?![\p{L}\p{N}])(?!\s+[gG]azete)/,
+      oneri: function (m) { return m[1] + 'î'; }
+    }),
+    kural({
+      id: 'kâr',
+      aciklama: '"Kazanç" anlamındaki "kâr" düzeltme işaretiyle yazılır.',
+      ornek: 'net kar → net kâr, dönem karı → dönem kârı',
+      desen: /(?<![\p{L}])(net|brüt|dönem|faaliyet|öncesi|sonrası)(\s+)([kK])ar(ı|ın|ına|ını|ında|ından|ıyla|a|da|dan|la|lar|ları|ların|larını|larında)?(?![\p{L}])/,
+      oneri: function (m) { return m[1] + m[2] + m[3] + 'âr' + (m[4] || ''); }
+    }),
+    kelime('kar marj', 'kâr marj', '"Kâr" (kazanç) düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('kar pay', 'kâr pay', '"Kâr" (kazanç) düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('kar zarar', 'kâr zarar', '"Kâr" (kazanç) düzeltme işaretiyle yazılır.', { ekli: true }),
+    kelime('karlılı', 'kârlılı', '"Kârlılık" düzeltme işaretiyle yazılır.', { ekli: true }),
+
+    // --- Sık yanlış yazılan sözcükler ---
+    kelime('ünvan', 'unvan', null, { ekli: true }),
+    kelime('yönetmenlik', 'yönetmelik', null, { ekli: true }),
+    kelime('yönetmenliğ', 'yönetmeliğ', '"Yönetmelik" biçiminde yazılır.', { ekli: true }),
+    kelime('prosüdür', 'prosedür', null, { ekli: true }),
+    kelime('metod', 'metot', '"Metot" biçiminde yazılır (ek alınca: metodu).'),
+    kelime('metodlar', 'metotlar', null, { ekli: true }),
+    kelime('makina', 'makine'),
+    kelime('makinalar', 'makineler', null, { ekli: true }),
+    kelime('antreman', 'antrenman', null, { ekli: true }),
+    kelime('enfilasyon', 'enflasyon', null, { ekli: true }),
+    kelime('resesiyon', 'resesyon', null, { ekli: true }),
+    kelime('konjöktür', 'konjonktür', null, { ekli: true }),
+    kelime('konjoktür', 'konjonktür', null, { ekli: true }),
+    kelime('subvansiyon', 'sübvansiyon', null, { ekli: true }),
+    kelime('likitide', 'likidite', null, { ekli: true }),
+    kelime('istihtam', 'istihdam', null, { ekli: true }),
+
+    // --- Para birimleri (TDK: birim adı küçük harfle) ---
+    baslikDisi(kelime('Türk Lirası', 'Türk lirası', 'Para birimi adı küçük harfle yazılır: Türk lirası.', { ekli: true })),
+    baslikDisi(kelime('ABD Doları', 'ABD doları', 'Para birimi adı küçük harfle yazılır: ABD doları.', { ekli: true })),
+    baslikDisi(kelime('Japon Yeni', 'Japon yeni', 'Para birimi adı küçük harfle yazılır.', { ekli: true })),
+    baslikDisi(kelime('Çin Yuanı', 'Çin yuanı', 'Para birimi adı küçük harfle yazılır.', { ekli: true })),
+    baslikDisi(kelime('İngiliz Sterlini', 'İngiliz sterlini', 'Para birimi adı küçük harfle yazılır.', { ekli: true })),
+    kelime('euro', 'avro', 'TDK\'ye göre Avrupa para birimi "avro" biçiminde yazılır.', { seviye: 'kontrol' }),
+
+    // --- Yabancı sözcükler (Türkçe karşılığı) ---
+    kelime('online', 'çevrim içi', null, { seviye: 'kontrol' }),
+    kelime('e-mail', 'e-posta', null, { ekli: true }),
+    kelime('email', 'e-posta', null, { ekli: true }),
+    kelime('feedback', 'geri bildirim', null, { seviye: 'kontrol' }),
+    kelime('deadline', 'son tarih', null, { seviye: 'kontrol' }),
+
+    // --- Kurum ve kuruluş adları (her sözcük büyük harfle) ---
+    kelime('Türkiye Cumhuriyet Merkez Bankası', 'Türkiye Cumhuriyet Merkez Bankası', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Avrupa Merkez Bankası', 'Avrupa Merkez Bankası', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Bankacılık Düzenleme ve Denetleme Kurumu', 'Bankacılık Düzenleme ve Denetleme Kurumu', 'Kurum adı her sözcüğü büyük harfle yazılır ("ve" küçük).', { ekli: true }),
+    kelime('Türkiye İstatistik Kurumu', 'Türkiye İstatistik Kurumu', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Hazine ve Maliye Bakanlığı', 'Hazine ve Maliye Bakanlığı', 'Kurum adı her sözcüğü büyük harfle yazılır ("ve" küçük).', { ekli: true }),
+    kelime('Sermaye Piyasası Kurulu', 'Sermaye Piyasası Kurulu', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Uluslararası Para Fonu', 'Uluslararası Para Fonu', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Dünya Bankası', 'Dünya Bankası', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Türkiye Bankalar Birliği', 'Türkiye Bankalar Birliği', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Para Politikası Kurulu', 'Para Politikası Kurulu', 'Kurul adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Kredi Garanti Fonu', 'Kredi Garanti Fonu', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Avrupa Birliği', 'Avrupa Birliği', 'Kuruluş adı her sözcüğü büyük harfle yazılır.', { ekli: true }),
+    kelime('Borsa İstanbul', 'Borsa İstanbul', 'Kurum adı her sözcüğü büyük harfle yazılır.', { ekli: true })
   ];
+
+  // Rakamla yazılan sıra sayısının eki, sayının son okunan sözcüğüne göre:
+  // 1'inci, 2'nci, 3'üncü, 6'ncı, 9'uncu, 10'uncu, 40'ıncı, 100'üncü, 1000'inci
+  var OKUNUS_BIR = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+  var OKUNUS_ON = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+  function sonOkunus(rakam) {
+    var s = rakam.replace(/^0+/, '');
+    if (!s) return 'sıfır';
+    var n3 = parseInt(s.slice(-3), 10);
+    if (n3 % 10) return OKUNUS_BIR[n3 % 10];
+    if (Math.floor(n3 / 10) % 10) return OKUNUS_ON[Math.floor(n3 / 10) % 10];
+    if (n3) return 'yüz';
+    var grup = Math.floor((s.length - 1) / 3);            // sondaki sıfır grupları
+    var kalan = s.slice(0, s.length - 3);
+    if (grup === 1 || parseInt(kalan.slice(-3) || '0', 10)) return 'bin';
+    return s.length <= 9 ? 'milyon' : 'milyar';
+  }
+  function siraEki(rakam) {
+    var w = sonOkunus(rakam);
+    var u = dortlu4(w);
+    return /[aeıioöuü]$/.test(w) ? 'nc' + u : u + 'nc' + u;
+  }
+
+  // Aynı anlamı taşıyan sözcük öbekleri → yeterli olan biçim
+  var GEREKSIZ = {
+    'en optimum': 'optimum', 'en maksimum': 'maksimum', 'en minimum': 'minimum',
+    'geri iade': 'iade', 'ilk önce': 'önce', 'bütün herkes': 'herkes',
+    'karşılıklı istişare': 'istişare', 'sadece yalnızca': 'yalnızca', 'tekrar yeniden': 'yeniden',
+    'birbirleriyle karşılıklı': 'birbirleriyle', 'artış yönünde yükseliş': 'yükseliş'
+  };
 
   // ======================================================================
   // 2) TDK — EKLER, KESME İŞARETİ, BÜYÜK HARF, SORU EKİ
@@ -246,6 +410,8 @@
       kosul: function (m) {
         var birimler = ['m', 'cm', 'mm', 'km', 'kg', 'g', 'gr', 'mg', 'ml', 'l', 'lt', 'gb', 'mb', 'kb', 'tb',
           'kw', 'kwh', 'mw', 'mwh', 'bp', 'bps', 'mn', 'mlr', 'x', 'sn', 'dk', 's', 'h', 'px', 'pt'];
+        if (/^(bin|milyon|milyar)$/.test(m[2])) return false;     // 5milyar: sayi-birim-bosluk kuralı
+        if (/^[ıiuü]?nc[ıiuü]$/.test(m[2])) return false;         // 2nci: sira-sayisi kuralı
         return birimler.indexOf(m[2]) < 0;
       },
       oneri: function (m, p) { return m[1] + kesmeSec(p) + m[2]; }
@@ -358,8 +524,71 @@
       ornek: 've ve → ve',
       desen: /(?<![\p{L}])(ve|ile|için|veya|ancak|ise|olarak|da|de|bu|ki|olan)\s+\1(?![\p{L}])/,
       oneri: function (m) { return m[1]; }
+    }),
+    kural({
+      id: 've-oncesi-virgul',
+      aciklama: '"ve" bağlacından önce virgül konmaz.',
+      ornek: 'kredi, ve mevduat → kredi ve mevduat',
+      desen: /,(?=[  ]+ve(?![\p{L}]))/,
+      oneri: ''
+    }),
+    kural({
+      id: 'veya-oncesi-virgul',
+      seviye: 'kontrol',
+      aciklama: '"veya, ya da" bağlaçlarından önce genellikle virgül konmaz.',
+      ornek: 'faiz, veya kur → faiz veya kur',
+      desen: /,(?=[  ]+(?:veya|ya[  ]+da)(?![\p{L}]))/,
+      oneri: ''
+    }),
+    kural({
+      id: 'ozel-ad-yapim-eki',
+      aciklama: 'Özel adlara getirilen yapım ekleri (-li, -lik, -ci, -leş) kesme işaretiyle ayrılmaz.',
+      ornek: "Türkiye'li → Türkiyeli, Avrupa'lı → Avrupalı, Türk'lük → Türklük",
+      desen: new RegExp('(?<![\\p{L}\\p{N}])(\\p{Lu}\\p{Ll}+)' + KESME + '(l[ıiuü](?:k|ğ)?|l[ae]ş|[cç][ıiuü])(\\p{L}*)'),
+      oneri: function (m) { return m[1] + m[2] + m[3]; }
+    }),
+    kural({
+      id: 'sira-sayisi',
+      aciklama: 'Rakamla yazılan sıra sayılarında ek kesme işaretiyle ayrılır ve sayının okunuşuna uyar: 1\'inci, 2\'nci, 3\'üncü, 6\'ncı, 9\'uncu, 10\'uncu. (Yalnızca "2." biçimi de doğrudur.)',
+      ornek: "2'inci → 2'nci, 3ncü → 3'üncü, 10.uncu → 10'uncu",
+      desen: /(?<![\p{L}\p{N}.,])(\d+)(['’.]?)[  ]?([ıiuü]?nc[ıiuü])(?![\p{L}])/,
+      kosul: function (m) {
+        var kesmeVar = m[2] === "'" || m[2] === '’';
+        return !kesmeVar || m[0].indexOf(' ') >= 0 || siraEki(m[1]) !== m[3];
+      },
+      oneri: function (m, p) { return m[1] + (m[2] === '’' ? '’' : kesmeSec(p)) + siraEki(m[1]); }
+    }),
+    kural({
+      id: 'gun-adi-buyuk',
+      aciklama: 'Belli bir tarih bildiren gün adları büyük harfle başlar.',
+      ornek: '14 Ekim 2026 çarşamba → 14 Ekim 2026 Çarşamba',
+      desen: /(?<=\d{1,2}\s+\p{L}+\s+\d{4}\s+)(pazartesi|salı|çarşamba|perşembe|cumartesi|cuma|pazar)(?![\p{L}])/,
+      oneri: function (m) { return buyukIlk(m[1]); }
+    }),
+    kural({
+      id: 'gereksiz-sozcuk',
+      seviye: 'kontrol',
+      aciklama: 'Aynı anlamı taşıyan sözcükler bir arada kullanılmış (anlatım bozukluğu).',
+      ornek: 'en optimum → optimum, geri iade → iade, ilk önce → önce',
+      desen: new RegExp('(?<![\\p{L}])(' + Object.keys(GEREKSIZ).map(D.ifadeDeseni).join('|') + ')(?![\\p{L}])', 'u'),
+      oneri: function (m) {
+        var anahtar = m[1].toLocaleLowerCase('tr-TR').replace(/\s+/g, ' ');
+        return D.harfDurumunuKoru(m[1], GEREKSIZ[anahtar]);
+      }
+    }),
+    kural({
+      id: 'yaklasik-civarinda',
+      seviye: 'kontrol',
+      aciklama: '"Yaklaşık" ile "civarında, dolayında" aynı anlamı taşır; biri yeterlidir.',
+      ornek: 'yaklaşık 5 milyar TL civarında → yaklaşık 5 milyar TL',
+      desen: /(?<![\p{L}])([yY]aklaşık)(\s[^.;:!?]{1,40}?)\s(civarında|dolayında)(?![\p{L}])/,
+      oneri: function (m) { return m[1] + m[2]; }
     })
   ];
+
+  // Noktadan sonra küçük harfle devam edilebilen kısaltmalar (cumle-basi-buyuk kuralı atlar)
+  var KISALTMALAR = ['bkz', 'örn', 'krş', 'çev', 'haz', 'yay', 'mlr', 'mah', 'cad', 'sok', 'apt', 'şti', 'tic', 'san',
+    'bşk', 'müd', 'yrd', 'doç', 'prof', 'ins', 'tel', 'faks', 'vd', 'vb', 'vs', 'sf', 'sy', 'no'];
 
   // ======================================================================
   // 3) BİÇİM — SAYI, SAAT, BOŞLUK, NOKTALAMA
@@ -434,6 +663,85 @@
       ornek: 'kredi,mevduat → kredi, mevduat',
       desen: /,(\p{L})/,
       oneri: function (m) { return ', ' + m[1]; }
+    }),
+    kural({
+      id: 'noktalama-sonrasi-bosluk',
+      kategori: 'Biçim',
+      aciklama: 'Nokta, noktalı virgül, iki nokta, soru ve ünlem işaretinden sonra bir boşluk bırakılır.',
+      ornek: 'artmıştır.Bu → artmıştır. Bu, Not:Veriler → Not: Veriler',
+      // Nokta yalnızca ardından büyük harfle başlayan sözcük gelince denetlenir (www.tcmb.gov.tr atlanır).
+      desen: /(?<=\p{Ll}{2})(\.(?=\p{Lu}\p{Ll})|[;!?:](?=\p{L}))/,
+      oneri: function (m) { return m[1] + ' '; }
+    }),
+    kural({
+      id: 'ust-uste-nokta',
+      kategori: 'Biçim',
+      aciklama: 'Yanlışlıkla iki nokta art arda konmuş (üç nokta değil).',
+      ornek: 'artmıştır.. → artmıştır.',
+      desen: /(?<!\.)\.\.(?!\.)/,
+      oneri: '.'
+    }),
+    kural({
+      id: 'parantez-bosluk',
+      kategori: 'Biçim',
+      aciklama: 'Ayraç açıldıktan sonra ve kapanmadan önce boşluk bırakılmaz.',
+      ornek: '( TCMB ) → (TCMB)',
+      desen: /(\()[  ]+|[  ]+(\))/,
+      oneri: function (m) { return m[1] || m[2]; }
+    }),
+    kural({
+      id: 'aralik-cizgi',
+      kategori: 'Biçim',
+      aciklama: 'Aralık bildiren yıl ve ay adları arasındaki kısa çizginin önüne ve arkasına boşluk konmaz.',
+      ornek: '2020 - 2025 → 2020-2025, Ocak - Mart → Ocak-Mart',
+      desen: new RegExp('(?<![\\p{L}\\p{N}])(\\d{4}|' + AYLAR.map(D.ifadeDeseni).join('|') + ')' +
+        '([  ]+[-–][  ]*|[  ]*[-–][  ]+)(?=(?:\\d{4}|' + AYLAR.map(D.ifadeDeseni).join('|') + ')(?![\\p{L}\\p{N}]))'),
+      oneri: function (m) { return m[1] + '-'; }
+    }),
+    kural({
+      id: 'sayi-birim-bosluk',
+      kategori: 'Biçim',
+      aciklama: 'Sayı ile birim ya da büyüklük sözcüğü arasında bir boşluk bırakılır.',
+      ornek: '5milyar TL → 5 milyar TL, 100TL → 100 TL',
+      desen: /(?<![\p{L}\p{N}.,])(\d+(?:[.,]\d+)*)(TL|USD|EUR|milyon|milyar|trilyon|bin)(?![\p{L}])/,
+      oneri: function (m) { return m[1] + ' ' + m[2]; }
+    }),
+    kural({
+      id: 'cumle-basi-buyuk',
+      kategori: 'Biçim',
+      aciklama: 'Nokta, soru ya da ünlem işaretiyle biten cümleden sonra gelen cümle büyük harfle başlar.',
+      ornek: 'artmıştır. bu artış → artmıştır. Bu artış',
+      desen: /(?<=(?<![\p{L}\p{N}])(\p{Ll}{3,})[.!?][  ]+)(\p{Ll})/,
+      kosul: function (m) { return KISALTMALAR.indexOf(m[1]) < 0; },
+      oneri: function (m) { return m[2].toLocaleUpperCase('tr-TR'); }
+    }),
+    kural({
+      id: 'paragraf-basi-bosluk',
+      kategori: 'Biçim',
+      seviye: 'kontrol',
+      aciklama: 'Paragraf boşlukla başlıyor. Girinti gerekiyorsa Word\'ün paragraf girintisi kullanılmalıdır.',
+      ornek: '"   Kredi büyümesi..." → "Kredi büyümesi..."',
+      desen: /^[  ]+(?=\S)/,
+      oneri: ''
+    }),
+    kural({
+      id: 'paragraf-sonu-bosluk',
+      kategori: 'Biçim',
+      seviye: 'kontrol',
+      aciklama: 'Paragrafın sonunda gereksiz boşluk var.',
+      ornek: '"artmıştır.   " → "artmıştır."',
+      desen: /(?<=\S)[  ]+$/,
+      oneri: ''
+    }),
+    kural({
+      id: 'sekme-sozcuk-arasi',
+      kategori: 'Biçim',
+      seviye: 'kontrol',
+      aciklama: 'Cümle içinde sözcükler arasında sekme (Tab) var; boşluk olması gerekir. Hizalama için konmuşsa sorun yoktur.',
+      ornek: 'kredi[Tab]büyümesi → kredi büyümesi',
+      desen: /(?<=\p{L}[,]?)\t+(?=\p{Ll})/,
+      kosul: function (m, p, paragraf) { return !(paragraf && (paragraf.tablo || paragraf.kunye)); },
+      oneri: null
     })
   ];
 
@@ -705,7 +1013,7 @@
   }
 
   var KURALLAR = [].concat(TDK_SOZCUK, TDK_KURAL, BICIM, BIRIM);
-  var KURAL_SURUMU = '2026-12-09b';
+  var KURAL_SURUMU = '2026-12-10';
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = { KURALLAR: KURALLAR, KURAL_SURUMU: KURAL_SURUMU, AYAR: AYAR, KURAL_HATALARI: birimListesi.hatalar };
