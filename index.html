@@ -153,6 +153,13 @@
 
   .secim { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--soluk);
     padding-top: 14px; border-top: 1px solid var(--cizgi); }
+  .secim > span:first-child { font-size: 15px; font-weight: 600; color: var(--metin); }
+  .secim-dugme { font: inherit; font-size: 15px; font-weight: 600; padding: 8px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--vurgu); background: var(--yuzey); color: var(--vurgu); transition: background .15s, color .15s; }
+  .secim-dugme:hover { background: var(--vurgu-zemin); }
+  .secim-dugme.ana { background: var(--vurgu); color: var(--yuzey); }
+  .secim-dugme.ana:hover { filter: brightness(1.12); background: var(--vurgu); }
+  .secim-dugme:focus-visible { outline: 2px solid var(--vurgu); outline-offset: 2px; }
 
   .filtreler { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .filtreler .etiket { font-size: 12px; color: var(--soluk); margin-right: 4px; text-transform: uppercase; letter-spacing: .04em; }
@@ -338,9 +345,9 @@
       <div class="filtreler" id="filtreler" aria-label="Filtreler"></div>
       <div class="secim">
         <span>Seçim:</span>
-        <button class="metin-dugme" data-sec="hata">Yalnızca hatalar</button>
-        <button class="metin-dugme" data-sec="hepsi">Hepsi</button>
-        <button class="metin-dugme" data-sec="hicbiri">Hiçbiri</button>
+        <button class="secim-dugme ana" type="button" data-sec="hepsi">✓ Tümünü seç</button>
+        <button class="secim-dugme" type="button" data-sec="hata">Yalnızca hataları seç</button>
+        <button class="secim-dugme" type="button" data-sec="hicbiri">Seçimi kaldır</button>
         <span>· Kontrol bulguları varsayılan olarak seçili gelmez.</span>
       </div>
     </div>
